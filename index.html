@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Planetario de esta noche</title>
+<meta name="claude:search" content="Planetario interactivo en español con el cielo real de cualquier lugar y fecha; abre en Ciudad de Guatemala. Incluye un recorrido guiado por lo que se ve esa noche. Se arrastra para mirar alrededor, se acerca hasta una vista de telescopio, se adelanta la noche y se buscan estrellas y constelaciones. Cielo nocturno azul verdoso sobre un paisaje en silueta. También: mapa estelar, carta celeste, star map, planetarium, como Stellarium.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ground:#04161b;--raise:#0d2a31;--line:#24464e;--ink:#eaf4f3;--soft:#a3bfc1;--hot:#ff9580;--on:#2b0d07}
+:root.red{--ground:#120202;--raise:#2a0605;--line:#5a120e;--ink:#ff6a5c;--soft:#cf4a3f;--hot:#ff5a48;--on:#1c0302}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--ground);color:var(--ink);font:400 17px/1.5 Jost,Futura,"Century Gothic",sans-serif;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column}
+#sky{position:relative;flex:1;min-height:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#over{touch-action:none;cursor:grab}#over.drag{cursor:grabbing}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:22px;padding:0 18px;background:var(--raise);cursor:pointer;white-space:nowrap}
+button:hover{background:var(--line)}
+button.go{background:var(--hot);color:var(--on);font-weight:500}button.go:hover{filter:brightness(1.1)}
+button.bare{background:none;padding:0 12px}button.bare:hover{background:var(--raise)}
+button[aria-pressed=true]{color:var(--hot)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}#over:focus-visible{outline-offset:-3px}
+#bar{position:absolute;inset:12px 16px auto;display:flex;gap:8px;justify-content:space-between;pointer-events:none}
+#bar>div{display:flex;gap:8px}#bar button{pointer-events:auto}
+#bar button{background:color-mix(in srgb,var(--ground) 78%,transparent)}
+#place{overflow:hidden;text-overflow:ellipsis;max-width:300px}
+#zoom{position:absolute;right:16px;bottom:14px;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:44px;padding:0;font-size:22px;background:color-mix(in srgb,var(--ground) 78%,transparent)}
+.pop{position:absolute;top:66px;width:min(340px,calc(100% - 32px));max-height:calc(100% - 78px);overflow:auto;background:var(--ground);border:1px solid var(--line);border-radius:6px 22px 22px 22px;padding:16px;display:grid;gap:12px;z-index:2}
+.pop[hidden]{display:none}#pPlace{left:16px}#pFind,#pLook{right:16px;border-radius:22px 6px 22px 22px}
+.pop label{display:grid;gap:4px;color:var(--soft);font-size:15px}
+.pop input:not([type=checkbox]),.pop select{width:100%;min-height:44px;background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:0 12px;color:var(--ink);font-size:16px}
+.pop label.tick{display:flex;align-items:center;gap:12px;min-height:40px;color:var(--ink);font-size:16px;cursor:pointer}
+.tick input{width:20px;height:20px;accent-color:var(--hot);margin:0}
+#cities{max-height:138px}.list{display:grid;overflow:auto}#hits{max-height:230px}.list button{background:none;border-radius:8px;text-align:left;padding:4px 12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.list button:hover{background:var(--raise)}.list small{color:var(--soft);font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pop p{margin:0;font-size:14px;color:var(--soft)}
+#desk{flex:none;height:300px;padding:0 max(3vw,16px) 12px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px}
+#panel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 48px;align-content:center;max-width:1240px;width:100%;margin:auto;max-height:100%;overflow:auto}
+h1,h2{font-weight:500;font-size:clamp(28px,3.6vw,42px);line-height:1.05;margin:0;letter-spacing:-.01em}
+#panel p{margin:6px 0 0;max-width:66ch}
+#panel p.where{color:var(--hot);margin-top:4px}
+#panel p.more{color:var(--soft)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-content:center;justify-content:flex-end;max-width:340px}
+.acts label{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px;color:var(--soft);cursor:pointer;padding:0 6px}.acts input{width:18px;height:18px;accent-color:var(--hot);margin:0}
+#steps{grid-column:1/-1;display:flex;gap:4px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+#steps button{flex:1 0 auto;min-height:44px;border-radius:0;background:none;padding:6px 10px 0 0;text-align:left;font-size:14px;color:var(--soft);border-top:3px solid var(--line)}
+#steps button.done{border-color:var(--soft)}#steps button[aria-current]{border-color:var(--hot);color:var(--ink)}
+#steps button:hover{color:var(--ink)}
+#time{display:flex;align-items:center;gap:12px;max-width:1240px;width:100%;margin:0 auto}
+#clock{font-size:20px;font-weight:500;min-width:104px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+#night{flex:1;position:relative;height:52px}
+#band{position:absolute;inset:4px 0 22px;border-radius:13px}
+#hours{position:absolute;inset:32px 0 0;font-size:13px;line-height:20px;color:var(--soft)}
+#hours span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+#t{position:absolute;inset:-5px 0 auto;width:100%;height:44px;margin:0;appearance:none;-webkit-appearance:none;background:none;cursor:pointer;border-radius:13px}
+#t::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:36px;border-radius:4px;background:var(--ink);box-shadow:0 0 0 3px var(--ground)}
+#t::-moz-range-thumb{width:8px;height:36px;border:0;border-radius:4px;background:var(--ink);box-shadow:0 0 0 3px var(--ground)}
+#play{width:44px;padding:0;flex:none}#play svg{display:block;margin:auto}
+#load{position:absolute;inset:auto 0 45%;text-align:center;color:var(--soft)}
+@media(max-width:820px){#panel{gap:4px 20px}.acts{max-width:200px}#desk{height:330px}#panel p{font-size:16px;line-height:1.4}}
+@media(max-width:600px){
+ h1,h2{font-size:25px}
+ #desk{height:min(60%,440px);padding-bottom:8px}
+ #panel{grid-template-columns:minmax(0,1fr);align-content:start;padding-top:12px;margin:0}
+ .acts{max-width:none;justify-content:flex-start;margin-top:8px}.acts button{padding:0 15px}
+ #bar{inset:10px 10px auto;gap:6px}#bar>div{gap:5px}#bar button{padding:0 10px;font-size:15px}#place{max-width:150px}
+ #zoom{right:10px;bottom:8px}#time{gap:8px}#clock{font-size:16px;min-width:78px}#now{padding:0 4px}
+ #panel{grid-auto-rows:max-content}#steps{order:-1;margin-top:0}
+}
+@media(max-height:620px) and (min-width:601px){#desk{height:240px}h1,h2{font-size:26px}#panel p{font-size:15px;line-height:1.35}}
+</style></head><body>
+<div id="app">
+ <main id="sky">
+  <canvas id="back" aria-hidden="true"></canvas>
+  <canvas id="over" tabindex="0" role="application" aria-label="Vista del cielo. Arrastra o usa las flechas para mirar alrededor, más y menos para acercar o alejar, y Entrar para identificar lo que está más cerca del centro."></canvas>
+  <p id="load" role="status">Cargando 5,044 estrellas</p>
+  <div id="bar">
+   <div><button id="place" aria-expanded="false" aria-controls="pPlace">Lugar y fecha</button></div>
+   <div><button id="find" aria-expanded="false" aria-controls="pFind">Buscar</button><button id="dome" aria-pressed="false">Todo el cielo</button><button id="look" aria-expanded="false" aria-controls="pLook">Ajustes</button></div>
+  </div>
+  <div class="pop" id="pPlace" hidden>
+   <label>Noche del<input id="date" type="date" min="1900-01-01" max="2100-12-31"></label>
+   <label>Ciudad<input id="city" type="search" autocomplete="off" placeholder="Escribe una ciudad"></label>
+   <div class="list" id="cities"></div>
+   <div class="two"><label>Latitud<input id="lat" type="number" min="-90" max="90" step="0.01"></label><label>Longitud<input id="lon" type="number" min="-180" max="180" step="0.01"></label></div>
+   <p id="pNote">Las horas son las de la ciudad elegida.</p>
+  </div>
+  <div class="pop" id="pFind" hidden>
+   <label>Estrella, planeta, constelación o nebulosa<input id="q" type="search" autocomplete="off" placeholder="Prueba Saturno u Orión"></label>
+   <div class="list" id="hits"></div>
+  </div>
+  <div class="pop" id="pLook" hidden>
+   <label>Tu cielo<select id="dark"><option value="city">Ciudad: solo las más brillantes</option><option value="suburb">Afueras: unos cientos de estrellas</option><option value="rural">Campo oscuro: todas</option></select></label>
+   <div>
+   <label class="tick"><input type="checkbox" id="oLines">Líneas de constelaciones</label>
+   <label class="tick"><input type="checkbox" id="oNames">Nombres</label>
+   <label class="tick"><input type="checkbox" id="oDeep">Nebulosas, cúmulos y galaxias</label>
+   <label class="tick"><input type="checkbox" id="oPath">Camino del Sol y los planetas</label>
+   <label class="tick"><input type="checkbox" id="oGrid">Cuadrícula de altura y dirección</label>
+   <label class="tick"><input type="checkbox" id="oRed">Luz roja, para no encandilarte afuera</label></div>
+   <p>Estrellas y figuras de constelaciones: d3-celestial, de Olaf Frohn, con datos del catálogo Hipparcos. Planetas, Luna y Sol: Astronomy Engine, de Don Cross. Las superficies y los cúmulos de la vista de telescopio son ilustraciones. La Luna se dibuja más grande de lo real hasta que te acercas.</p>
+  </div>
+  <div id="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button></div>
+ </main>
+ <section id="desk" aria-label="Guía">
+  <div id="panel" aria-live="polite"><div><h1>El cielo de esta noche</h1><p>Calculando qué se ve desde Ciudad de Guatemala.</p></div></div>
+  <div id="time">
+   <button id="play" aria-label="Correr la noche"></button>
+   <div id="night"><div id="band"></div><div id="hours"></div><input id="t" type="range" min="0" max="1000" step="1" aria-label="Hora de la noche"></div>
+   <div id="clock"></div><button id="now" class="bare">Ahora</button>
+  </div>
+ </section>
+</div>
+<script src="milkyway.js"></script><script src="astronomy.browser.min.js"></script><script src="content.js"></script><script src="render.js"></script><script src="app.js"></script>
+</body></html>
