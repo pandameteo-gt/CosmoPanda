@@ -23,7 +23,7 @@ const dayOf = (t, tz) => { const p = parts(t, tz); return `${p.year}-${p.month}-
 const zoned = (day, h, tz) => { const [y, m, d] = day.split('-').map(Number), want = Date.UTC(y, m - 1, d, h); let t = want; for (let i = 0; i < 2; i++) { const p = parts(t, tz); t += want - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute); } return t; };
 const LANG = 'es-GT', HOME = CITIES[0]; // Ciudad de Guatemala
 const SUN = A.Body.Sun;
-const saved = store.get('place'), S = {place: saved && saved.tz ? saved : HOME, byDefault: !saved, t: Date.now(), run: false, live: false, view: {az: 180, alt: 25, fov: 80}, focus: null, track: null, tour: null, mode: 'home',
+const saved = store.get('place'), S = {place: saved && saved.tz ? saved : HOME, byDefault: !saved, t: Date.now(), run: false, live: false, view: {az: 180, alt: 25, fov: 80}, focus: null, track: null, off: [0, 0], tour: null, mode: 'home',
   dark: store.get('dark', 'rural'), opts: {lines: true, names: true, deep: true, path: false, grid: false, red: false, ...store.get('opts', {})}};
 let obs = new A.Observer(S.place.lat, S.place.lon, 0);
 const rotAt = t => { const m = A.Rotation_EQJ_HOR(A.MakeTime(new Date(t)), obs).rot; return [[-m[0][1], -m[1][1], -m[2][1]], [m[0][0], m[1][0], m[2][0]], [m[0][2], m[1][2], m[2][2]]]; };
@@ -53,7 +53,7 @@ function tonight() { // the night in progress, or the next one
 
 /* ---------- the sky at time t ---------- */
 const KM = 149597870.7;
-const PLANETS = [['Moon', 1737.4, '#f6f7ee', '#d3dad6'], ['Mercury', 2440, '#f0dcc8', '#b99f88'], ['Venus', 6052, '#fffbe9', '#ead9a8'], ['Mars', 3390, '#ffab7e', '#c96441'], ['Jupiter', 69911, '#fff0d6', '#c9a27c'], ['Saturn', 58232, '#ffe9b8', '#c9a869'], ['Uranus', 25362, '#c2f0f0', '#7fbfc6'], ['Neptune', 24622, '#a8c6ff', '#6285cf'], ['Sun', 695700, '#fffbe8', '#ffe9a8']];
+const PLANETS = [['Moon', 1737.4, '#f6f7ee', '#d3dad6'], ['Mercury', 2440, '#f0dcc8', '#b99f88'], ['Venus', 6052, '#fffbe9', '#ead9a8'], ['Mars', 3390, '#ffab7e', '#c96441'], ['Jupiter', 71492, '#fff0d6', '#c9a27c'], ['Saturn', 60268, '#ffe9b8', '#c9a869'], ['Uranus', 25362, '#c2f0f0', '#7fbfc6'], ['Neptune', 24622, '#a8c6ff', '#6285cf'], ['Sun', 695700, '#fffbe8', '#ffe9a8']];
 const BODY_NAMES = {Moon: 'La Luna', Mercury: 'Mercurio', Venus: 'Venus', Mars: 'Marte', Jupiter: 'Júpiter', Saturn: 'Saturno', Uranus: 'Urano', Neptune: 'Neptuno', Sun: 'El Sol'};
 const bodies = PLANETS.map(([id, km, css, edge]) => ({kind: 'body', id, name: BODY_NAMES[id], km, css: id === 'Moon' ? css : css.replace(/#(..)(..)(..)/, (_, a, b, c) => `rgb(${parseInt(a, 16)},${parseInt(b, 16)},${parseInt(c, 16)})`), edge}));
 const bodyBy = new Map(bodies.map(b => [b.id, b]));
@@ -64,8 +64,11 @@ function compute() {
     Object.assign(b, bodyV(b.id, S.t)); b.radius = b.km / KM / b.dist;
     if (slow || b.mag === undefined) {
       const i = A.Illumination(b.id, time); b.mag = i.mag; b.lit = i.phase_fraction; b.tilt = i.ring_tilt || 0;
-      if (b.id !== 'Uranus' && b.id !== 'Neptune' || !b.north) { const n = A.RotationAxis(b.id, time).north; b.north = unit([n.x, n.y, n.z]); }
     }
+  }
+  for (const b of bodies) if (b.id !== 'Sun' && (b.id === 'Moon' || !b.north || S.view.fov < 4)) { // how the globe is turned, as seen now (light left it a while ago)
+    const x = A.RotationAxis(b.id, time.AddDays(-b.dist / 173.1446)), P = b.north = unit([x.north.x, x.north.y, x.north.z]), Q = unit([-P[1], P[0], 0]), E = cross(P, Q), w = x.spin * D2R;
+    const X = unit(add(Q.map(q => q * Math.cos(w)), E, Math.sin(w))); b.axes = [X, cross(P, X), P];
   }
   const j = bodyBy.get('Jupiter');
   if (S.view.fov < 3) { const m = A.JupiterMoons(time.AddDays(-j.dist / 173.1446)), c = j.v.map(x => x * j.dist); j.moons = ['io', 'europa', 'ganymede', 'callisto'].map(k => ({name: {io: 'Ío', europa: 'Europa', ganymede: 'Ganímedes', callisto: 'Calisto'}[k], v: unit([c[0] + m[k].x, c[1] + m[k].y, c[2] + m[k].z])})); } else j.moons = null;
@@ -82,7 +85,7 @@ function fly(to, dur = 2600, tTo = S.t) { // to: {v or az/alt, fov}
   const rot = rotAt(tTo), goal = to.v ? altOf(typeof to.v === 'function' ? to.v(tTo) : to.v, rot) : {az: to.az, alt: to.alt};
   if (calm) dur = 0;
   let dAz = ((goal.az - S.view.az + 540) % 360) - 180;
-  anim = {a: {...S.view}, b: {az: S.view.az + dAz, alt: clamp(goal.alt, -10, 90), fov: to.fov ?? S.view.fov}, t0: performance.now(), dur, tA: S.t, tB: tTo, track: to.track || null, bump: Math.min(1, Math.hypot(dAz, goal.alt - S.view.alt) / 90)};
+  anim = {a: {...S.view}, b: {az: S.view.az + dAz, alt: clamp(goal.alt, -10, 90), fov: to.fov ?? S.view.fov}, t0: performance.now(), dur, tA: S.t, tB: tTo, track: to.track || null, off: to.off || [0, 0], bump: Math.min(1, Math.hypot(dAz, goal.alt - S.view.alt) / 90)};
   S.track = null; touch();
 }
 function frame(now) {
@@ -90,7 +93,7 @@ function frame(now) {
   if (anim) {
     const k = anim.dur ? clamp((now - anim.t0) / anim.dur, 0, 1) : 1, e = k * k * k * (k * (k * 6 - 15) + 10), {a, b} = anim;
     S.view = {az: (mix(a.az, b.az, e) + 360) % 360, alt: mix(a.alt, b.alt, e), fov: Math.exp(mix(Math.log(a.fov), Math.log(b.fov), e)) * (1 + (a.fov < 100 && b.fov < 100 ? .45 * anim.bump * Math.sin(Math.PI * e) : 0))};
-    S.t = mix(anim.tA, anim.tB, e); dirty = true; if (k === 1) { S.track = anim.track; anim = null; }
+    S.t = mix(anim.tA, anim.tB, e); dirty = true; if (k === 1) { S.track = anim.track; S.off = anim.off; anim = null; }
   } else if (S.run) { S.t += dt * 600; dirty = true; if (S.t > S.night.end) { S.t = S.night.end; setRun(false); } }
   else if (S.live && now - liveTick > 1000) { liveTick = now; S.t = Date.now(); dirty = true; }
   if (S.meteors && !calm) { while (S.meteors.list.length < 5) S.meteors.list.push(meteor(now)); S.meteors.list = S.meteors.list.filter(m => now < m.t0 + m.dur * 1.5); S.meteors.now = now; dirty = true; }
@@ -99,7 +102,7 @@ function frame(now) {
 }
 function render() {
   compute(); const rot = rotAt(S.t);
-  if (S.track) { const g = altOf(targetV(S.track), rot); S.view.az = g.az; S.view.alt = clamp(g.alt, -10, 90); }
+  if (S.track) { const g = altOf(targetV(S.track), rot); S.view.az = g.az + S.off[0]; S.view.alt = clamp(g.alt + S.off[1], -10, 90); }
   sky.setView(S.view, rot);
   const sun = bodyBy.get('Sun'), moon = bodyBy.get('Moon'), sh = sky.hor(sun.v), mh = sky.hor(moon.v);
   sky.draw({bodies, sunAlt: Sky.altaz(sh).alt, sunHor: sh, moonHor: mh, sunV: sun.v, moonUp: smooth(-.02, .3, mh[2]) * moon.lit ** 1.5, dark: S.dark, opts: S.opts, focus: S.focus, tour: S.lit, meteors: S.meteors});
@@ -245,10 +248,18 @@ function goStop(i) {
   const cur = $('steps').querySelector('[aria-current]'); $('steps').scrollLeft = cur.offsetLeft - $('steps').offsetLeft - 40;
   if (voiceOn || auto) narrate(say); else quiet();
 }
-const scopeFov = o => o.kind === 'body' ? clamp(o.radius * 2 * R2D * ({Jupiter: 24, Saturn: 7, Moon: 1.5}[o.id] || 5), .003, 4) : clamp(o.size * 1.6, .1, 12);
-function scopeButton(o, wide) {
-  const b = $('scope'); let inn = false;
-  b.onclick = () => { inn = !inn; b.textContent = inn ? 'A simple vista' : 'Vista de telescopio'; fly({v: t => o.kind === 'body' ? bodyV(o.id, t).v : o.v, fov: inn ? scopeFov(o) : Math.max(wide, 40), track: inn ? o : null}, 2200); };
+const scopeFov = (o, near) => o.kind === 'body' ? clamp(o.radius * 2 * R2D * (near ? {Saturn: 2.6, Moon: .5}[o.id] || 1.35 : {Jupiter: 17, Saturn: 5, Moon: 1.15}[o.id] || 3), .0005, 4) : clamp(o.size * 1.6, .1, 12);
+function scopeButton(o, wide) { // naked eye -> telescope -> closer -> back
+  const b = $('scope'), steps = o.kind === 'body' ? ['Vista de telescopio', 'Acercar más', 'A simple vista'] : ['Vista de telescopio', 'A simple vista']; let at = 0;
+  if (o.kind === 'body') sky.scope.load(o.id);
+  b.onclick = () => {
+    at = (at + 1) % steps.length; b.textContent = steps[at]; compute();
+    let off = [0, 0]; const v0 = targetV(o);
+    if (o.id === 'Moon' && at === 2) { // aim just on the sunlit side of the line between light and dark, where relief shows best
+      const s = bodyBy.get('Sun').v, side = unit(add(s, v0, -dot(s, v0))), g = altOf(v0, rotAt(S.t)), h = altOf(unit(add(v0, side, o.radius * clamp(1.3 - 2 * o.lit, -.5, .7))), rotAt(S.t)); off = [((h.az - g.az + 540) % 360) - 180, h.alt - g.alt];
+    }
+    const v1 = altOf(v0, rotAt(S.t)); fly({az: v1.az + off[0], alt: v1.alt + off[1], off, fov: at ? scopeFov(o, at === 2) : Math.max(wide, 40), track: at ? o : null}, 2200);
+  };
 }
 function whereLine() {
   const o = S.focus, el = $('oWhere'); if (!o || !el) return; const g = altOf(targetV(o), rotAt(S.t));
@@ -341,11 +352,11 @@ const applyRed = () => document.documentElement.classList.toggle('red', S.opts.r
 for (const [id, k] of [['oLines', 'lines'], ['oNames', 'names'], ['oDeep', 'deep'], ['oPath', 'path'], ['oGrid', 'grid'], ['oRed', 'red']]) { $(id).checked = S.opts[k]; $(id).onchange = e => { S.opts[k] = e.target.checked; store.set('opts', S.opts); applyRed(); if (k === 'red') band(); touch(); }; }
 $('dark').value = S.dark; $('dark').onchange = e => { S.dark = e.target.value; store.set('dark', S.dark); touch(); }; applyRed();
 const zoomBy = (k, x, y) => { // keep the point under the pointer still
-  const near = x !== undefined && S.view.fov < 130 && !S.track, a = near && Sky.altaz(sky.unproject(x, y)); anim = null; S.view.fov = clamp(S.view.fov * k, .003, 220);
+  const near = x !== undefined && S.view.fov < 130 && !S.track, a = near && Sky.altaz(sky.unproject(x, y)); anim = null; S.view.fov = clamp(S.view.fov * k, .0005, 220);
   if (near) { sky.setView(S.view, sky.rot); const b = Sky.altaz(sky.unproject(x, y)); if (Math.max(Math.abs(a.alt), Math.abs(b.alt)) < 80) { S.view.az = (S.view.az + ((a.az - b.az + 540) % 360) - 180 + 360) % 360; S.view.alt = clamp(S.view.alt + a.alt - b.alt, -10, 90); } } touch(); };
-$('zin').onclick = () => fly({...S.view, fov: clamp(S.view.fov / 1.8, .003, 220), track: S.track}, 350); $('zout').onclick = () => fly({...S.view, fov: clamp(S.view.fov * 1.8, .003, 200), track: S.track}, 350);
+$('zin').onclick = () => fly({...S.view, fov: clamp(S.view.fov / 1.8, .0005, 220), track: S.track, off: S.off}, 350); $('zout').onclick = () => fly({...S.view, fov: clamp(S.view.fov * 1.8, .0005, 200), track: S.track, off: S.off}, 350);
 $('dome').onclick = () => S.view.fov > 130 ? fly({az: S.view.az, alt: 32, fov: 85}, 1800) : fly({az: S.place.lat < 0 ? 0 : 180, alt: 90, fov: 200}, 1800);
-const pan = (dx, dy) => { anim = null; S.track = null; const k = R2D / sky.scale; S.view.az = (S.view.az - dx * k / Math.max(.2, Math.cos(S.view.alt * D2R)) + 360) % 360; S.view.alt = clamp(S.view.alt + dy * k, -10, 90); touch(); };
+const pan = (dx, dy) => { anim = null; const k = R2D / sky.scale; if (S.track && S.view.fov < 3) { S.off = [S.off[0] - dx * k / Math.max(.05, Math.cos(S.view.alt * D2R)), S.off[1] + dy * k]; touch(); return; } S.track = null; S.view.az = (S.view.az - dx * k / Math.max(.2, Math.cos(S.view.alt * D2R)) + 360) % 360; S.view.alt = clamp(S.view.alt + dy * k, -10, 90); touch(); };
 const over = $('over'), ptr = new Map(); let moved = 0, pinch = 0;
 over.onpointerdown = e => { closePops(); try { over.setPointerCapture(e.pointerId); } catch {} ptr.set(e.pointerId, [e.offsetX, e.offsetY]); if (ptr.size === 1) moved = 0; else { moved = 99; pinch = 0; } over.classList.add('drag'); };
 over.onpointermove = e => {
@@ -369,5 +380,6 @@ const boot = d => {
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({place: S.place, day: isTonight() ? null : S.night.day, stop: S.tour, view: S.view, t: S.t}));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
-window.planetarium = {S, sky, goStop, setPlace, select, catalog, CITIES};
+setTimeout(() => sky.scope.load('Moon'), 300);
+window.planetarium = {S, bodyBy, sky, goStop, setPlace, select, catalog, CITIES};
 })();

@@ -79,7 +79,7 @@ class Sky {
     for (const f of figures) { f.v = vec(...f.at); f.path = f.lines.map(l => l.map(p => vec(...p))); }
     for (const d of DEEP) d.v = vec(d.ra, d.dec);
     this.ecliptic = Array.from({length: 121}, (_, i) => { const l = i * 3 * D2R, e = 23.4393 * D2R; return [Math.cos(l), Math.sin(l) * Math.cos(e), Math.sin(l) * Math.sin(e)]; });
-    this.initGL();
+    this.scope = new Telescope(() => this.changed?.()); this.initGL();
   }
   static tint(bv) { // star colour from its B-V index, a little richer than the eye sees
     const stops = [[-.3, 160, 190, 255], [0, 205, 220, 255], [.4, 248, 247, 255], [.7, 255, 243, 222], [1.1, 255, 214, 165], [1.6, 255, 178, 125], [2.2, 255, 150, 105]];
@@ -172,7 +172,7 @@ class Sky {
     // labels, most important first
     if (s.focus) this.ring(s.focus, s);
     if (s.opts.names) {
-      for (const b of s.bodies) if (b.p && b.name !== s.focus?.name) this.label(b.name, b.p, b.r + 6, b.id === 'Sun' || b.id === 'Moon' ? 15 : 15, '#fff', 500);
+      for (const b of s.bodies) if (b.p && b.name !== s.focus?.name && b.r < 60) this.label(b.name, b.p, b.r + 6, b.id === 'Sun' || b.id === 'Moon' ? 15 : 15, '#fff', 500);
       const m = fov > 100 ? 1.3 : fov > 55 ? 2 : fov > 25 ? 3.2 : 6;
       const wanted = new Set(s.tour?.hopIds || []);
       for (const x of this.hot) if (!x.o.kind && x.o.name && (x.o.mag < Math.min(m, limit) || wanted.has(x.o.id)) && x.o !== s.focus && fov > .8) x.lab = 1;
@@ -192,7 +192,7 @@ class Sky {
     const gl = this.gl; if (!gl) { this.back.style.background = s.sunAlt > -4 ? 'linear-gradient(#1b4a66,#6ba0ad)' : 'linear-gradient(#030e15,#0e343c)'; return; }
     const u = this.u, m = this.rot; gl.viewport(0, 0, this.back.width, this.back.height);
     gl.uniform2f(u.size, this.back.width, this.back.height); gl.uniform1f(u.scale, this.scale * this.gd);
-    gl.uniform1f(u.sunAlt, s.sunAlt); gl.uniform1f(u.moonUp, s.moonUp); gl.uniform1f(u.red, s.opts.red ? 1 : 0);
+    gl.uniform1f(u.sunAlt, s.sunAlt); gl.uniform1f(u.moonUp, s.moonUp * smooth(.3, 8, this.view.fov)); gl.uniform1f(u.red, s.opts.red ? 1 : 0);
     gl.uniform1f(u.glow, {city: 1, suburb: .45, rural: 0}[s.dark]);
     gl.uniform1f(u.mwGain, {city: 0, suburb: .18, rural: .62}[s.dark] * (1 - smooth(-16, -7, s.sunAlt)) * (1 - .7 * s.moonUp) * smooth(.5, 6, this.view.fov));
     gl.uniform3fv(u.R, this.R); gl.uniform3fv(u.U, this.U); gl.uniform3fv(u.F, this.F);
@@ -256,6 +256,13 @@ class Sky {
     if (b.id === 'Sun') { this.ctx.restore(); this.halo(p, r * 5, 'rgb(255,240,205)', .9); c.fillStyle = '#fffbe8'; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); return; }
     if (b.id !== 'Moon' && true_ < 4) { c.restore(); this.halo(p, r * 4.5, b.css, .5); c.fillStyle = b.css; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); return; }
     const north = ang(b.north);
+    if (b.axes && this.scope.ready(b.id)) {
+      c.restore(); const sun = s.bodies.find(x => x.id === 'Sun'), day = smooth(-6, 2, s.sunAlt);
+      if (b.id === 'Moon' && r < 60 && day < .5) this.halo(p, r * 4, 'rgb(215,232,235)', .25 * b.lit);
+      this.scope.draw(c, b, p, r, north, this.w, this.h, this.dpr, day, sun.v, sun.dist);
+      if (b.id === 'Moon' && s.opts.names) for (const q of this.scope.places(b, p, r, north, sun.v, sun.dist)) { if (!this.onScreen(q.p, 0)) continue; if (q.dot) { c.fillStyle = '#ff9580'; c.beginPath(); c.arc(q.p[0], q.p[1], 2.5, 0, 7); c.fill(); } this.label(q.name, q.p, q.dot ? 7 : 0, q.dot ? 14 : 15, '#fff', q.dot ? 400 : 500, !q.dot); }
+      this.moons(b, p, r); return;
+    }
     if (b.id === 'Moon' || b.id === 'Venus' || b.id === 'Mercury' || b.id === 'Mars') {
       const lim = ang(s.sunV), day = s.sunAlt > -4;
       if (b.id === 'Moon' && !day) { c.restore(); this.halo(p, r * 4, 'rgb(215,232,235)', .25 * b.lit); c.save(); c.translate(p[0], p[1]); }
@@ -281,10 +288,15 @@ class Sky {
       if (b.id === 'Saturn') ringPart(true);
       c.restore();
     }
-    for (const m of b.moons || []) { const q = this.at(m.v); if (!q || Math.hypot(q[0] - p[0], q[1] - p[1]) < r) continue; c.fillStyle = '#fff'; c.beginPath(); c.arc(q[0], q[1], 2.2, 0, 7); c.fill(); this.label(m.name, q, 6, 13, '#d5e6e6'); }
+    this.moons(b, p, r);
+  }
+  moons(b, p, r) {
+    const c = this.ctx;
+    for (const m of b.moons || []) { const q = this.at(m.v); if (!q || !this.onScreen(q, 20) || (Math.hypot(q[0] - p[0], q[1] - p[1]) < r)) continue; c.fillStyle = '#fff'; c.beginPath(); c.arc(q[0], q[1], Math.max(2.2, r * .025), 0, 7); c.fill(); this.label(m.name, q, 6, 13, '#d5e6e6'); }
   }
   ring(o, s) {
     const h = this.hor(o.v), p = this.up(h) && this.put(h); if (!this.onScreen(p, 0)) return;
+    if (o.kind === 'body' && o.r > 8 && o.radius * this.scale > 8) return; // a disc this large needs no marker
     const c = this.ctx, big = o.kind === 'figure' ? 0 : Math.max(16, (o.r || (o.size ? o.size / 2 * D2R * this.scale : 0)) * (o.id === 'Saturn' && o.r > 6 ? 2.4 : 1) + 8);
     if (big && big < Math.min(this.w, this.h) * .45) { c.strokeStyle = '#ff9580'; c.lineWidth = 2; c.beginPath(); c.arc(p[0], p[1], big, 0, 7); c.stroke(); }
     const name = o.name || o.label; if (o.kind === 'figure') this.label(name, p, 0, 20, '#ff9580', 500, true); else if (big < this.h * .3) this.label(name, p, big + 6, 18, '#ff9580', 500);
