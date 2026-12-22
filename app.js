@@ -242,6 +242,29 @@ function plan() {
 }
 
 /* ---------- panel ---------- */
+// En teléfonos y tabletas el texto se esconde solo para dejar ver el cielo; abajo queda la barra de la hora.
+const texto = (() => {
+  const ESPERA = 2500, movil = matchMedia('(pointer:coarse),(max-width:600px)'), raiz = document.documentElement, p = $('panel');
+  let abierto = true, fijo = false, mudo = false, titulo = '', reloj = 0;
+  const pintar = () => {
+    const m = movil.matches, go = p.querySelector('.acts .go'), ver = p.querySelector('#scope:not(.go)'); raiz.classList.toggle('movil', m); raiz.classList.toggle('sinTexto', m && !abierto); $('ficha').hidden = !m;
+    $('verTexto').textContent = abierto ? 'Ocultar texto' : 'Ver texto'; $('verTexto').setAttribute('aria-expanded', abierto); $('verTexto').setAttribute('aria-label', abierto ? 'Ocultar texto' : `Ver texto: ${titulo}`);
+    for (const [id, b] of [['fichaIr', go], ['fichaVer', ver]]) { $(id).hidden = !b; if (b) $(id).textContent = b.textContent; }
+  };
+  const cuenta = () => { clearTimeout(reloj); if (movil.matches && abierto && !fijo) reloj = setTimeout(() => $('app').inert ? cuenta() : ocultar(), ESPERA); };
+  const ocultar = () => { clearTimeout(reloj); fijo = false; if (movil.matches && abierto) { abierto = false; pintar(); touch(); } };
+  new MutationObserver(() => { // contenido nuevo
+    const t = p.querySelector('h1,h2')?.textContent || '';
+    if (mudo) { abierto = fijo = false; } else if (t !== titulo) { abierto = true; if (S.mode !== 'tour') fijo = false; } // quien abre el texto durante el recorrido lo conserva en cada parada
+    mudo = false; titulo = t; pintar(); cuenta();
+  }).observe(p, {childList: true});
+  p.addEventListener('click', () => setTimeout(pintar)); // «Vista de telescopio» cambia de nombre al usarse
+  p.addEventListener('pointerdown', e => { if (e.target.closest('button,label')) cuenta(); else { fijo = true; clearTimeout(reloj); } }); // si lo estás leyendo, no se va
+  $('verTexto').onclick = () => { if (abierto) ocultar(); else { abierto = fijo = true; clearTimeout(reloj); pintar(); touch(); } };
+  $('fichaIr').onclick = () => { p.querySelector('.acts .go')?.click(); setTimeout(pintar); }; $('fichaVer').onclick = () => { p.querySelector('#scope')?.click(); setTimeout(pintar); };
+  movil.addEventListener('change', () => { abierto = true; fijo = false; pintar(); cuenta(); });
+  return {cuenta, ocultar, cerrar() { mudo = movil.matches; home(); }};
+})();
 const longDay = () => fmt({weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}, 'UTC').format(Date.parse(S.night.day));
 const isTonight = () => S.night.day === tonight().day;
 const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a.at(-1);
@@ -285,7 +308,7 @@ function goStop(i) {
   const keep = S.t; S.t = s.t; compute(); const text = s.text({place: S.place}); S.t = keep;
   const where = s.dome ? `${cap(aLas(s.t))}, de cara al ${S.place.lat < 0 ? 'norte' : 'sur'}` : `${later ? 'Adelantamos el reloj: ' + aLas(s.t) : cap(aLas(s.t))}, ${whereIs(altOf(s.vOf(s.t), rotAt(s.t)))}`;
   $('panel').innerHTML = `<div><h2 tabindex="-1">${esc(s.name)}</h2><p class="where">${esc(where)}</p><p>${esc(text)}</p></div>
-  <div class="acts"><button id="prev" ${i ? '' : 'disabled'}>Atrás</button><button class="go" id="next">${i < S.stops.length - 1 ? 'Siguiente' : 'Terminar'}</button>${s.scope ? '<button id="scope">Vista de telescopio</button>' : ''}<button class="bare" id="quit">Salir</button>
+  <div class="acts"><button id="prev" ${i ? '' : 'disabled'}>Atrás</button><button class="go" id="next">${i < S.stops.length - 1 ? 'Siguiente' : 'Terminar'}</button>${s.scope ? '<button id="scope">Vista de telescopio</button>' : ''}<button class="bare" id="quit">Dejar el recorrido</button>
   <label><input type="checkbox" id="auto" ${auto ? 'checked' : ''}>Avance automático</label>${synth ? `<label><input type="checkbox" id="voice" ${voiceOn ? 'checked' : ''}>Leer en voz alta</label>` : ''}</div>
   <div id="steps" role="group" aria-label="Paradas del recorrido">${S.stops.map((x, k) => `<button ${k === i ? 'aria-current="step"' : k < i ? 'class="done"' : ''} data-k="${k}">${esc(x.short || x.name)}</button>`).join('')}</div>`;
   $('panel').scrollTop = 0;
@@ -337,7 +360,7 @@ function select(o, go) {
   };
   if ($('centre')) $('centre').onclick = () => fly({...aim, fov: Math.min(S.view.fov, o.kind === 'figure' ? 50 : 30), track: o});
   if ($('fig')) $('fig').onclick = () => { const f = figBy.get(o.con); select(f, true); };
-  $('shut').onclick = home;
+  $('shut').onclick = texto.cerrar;
   if (go && g.alt > 0) fly({...aim, fov: o.kind === 'figure' ? 50 : Math.min(60, S.view.fov)}); touch();
 }
 
@@ -405,7 +428,7 @@ const zoomBy = (k, x, y) => { // keep the point under the pointer still
   if (near) { sky.setView(S.view, sky.rot); const b = Sky.altaz(sky.unproject(x, y)); if (Math.max(Math.abs(a.alt), Math.abs(b.alt)) < 80) { S.view.az = (S.view.az + ((a.az - b.az + 540) % 360) - 180 + 360) % 360; S.view.alt = clamp(S.view.alt + a.alt - b.alt, -10, 90); } } touch(); };
 $('zin').onclick = () => brujula.activa ? zoomBy(1 / 1.8) : fly({...S.view, fov: clamp(S.view.fov / 1.8, .0005, 220), track: S.track, off: S.off}, 350); $('zout').onclick = () => brujula.activa ? zoomBy(1.8) : fly({...S.view, fov: clamp(S.view.fov * 1.8, .0005, 200), track: S.track, off: S.off}, 350);
 $('dome').onclick = () => S.view.fov > 130 ? fly({az: S.view.az, alt: 32, fov: 85}, 1800) : fly({az: S.place.lat < 0 ? 0 : 180, alt: 90, fov: 200}, 1800);
-const pan = (dx, dy) => { anim = null; brujula.apagar(); const k = R2D / sky.scale; if (S.track && S.view.fov < 3) { S.off = [S.off[0] - dx * k / Math.max(.05, Math.cos(S.view.alt * D2R)), S.off[1] + dy * k]; touch(); return; } S.track = null; S.view.az = (S.view.az - dx * k / Math.max(.2, Math.cos(S.view.alt * D2R)) + 360) % 360; S.view.alt = clamp(S.view.alt + dy * k, -10, 90); touch(); };
+const pan = (dx, dy) => { anim = null; texto.ocultar(); brujula.apagar(); const k = R2D / sky.scale; if (S.track && S.view.fov < 3) { S.off = [S.off[0] - dx * k / Math.max(.05, Math.cos(S.view.alt * D2R)), S.off[1] + dy * k]; touch(); return; } S.track = null; S.view.az = (S.view.az - dx * k / Math.max(.2, Math.cos(S.view.alt * D2R)) + 360) % 360; S.view.alt = clamp(S.view.alt + dy * k, -10, 90); touch(); };
 const over = $('over'), ptr = new Map(); let moved = 0, pinch = 0;
 over.onpointerdown = e => { closePops(); try { over.setPointerCapture(e.pointerId); } catch {} ptr.set(e.pointerId, [e.offsetX, e.offsetY]); if (ptr.size === 1) moved = 0; else { moved = 99; pinch = 0; } over.classList.add('drag'); };
 over.onpointermove = e => {
@@ -414,7 +437,7 @@ over.onpointermove = e => {
   ptr.set(e.pointerId, [e.offsetX, e.offsetY]);
   if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch && d) zoomBy(pinch / d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; }
 };
-const lift = e => { if (!ptr.delete(e.pointerId)) return; if (!ptr.size) over.classList.remove('drag'); if (e.type === 'pointerup' && moved <= 5) { const o = sky.pick(e.offsetX, e.offsetY); if (o) select(o); else if (S.mode === 'object') home(); } };
+const lift = e => { if (!ptr.delete(e.pointerId)) return; if (!ptr.size) over.classList.remove('drag'); if (e.type === 'pointerup' && moved <= 5) { const o = sky.pick(e.offsetX, e.offsetY); if (o) select(o); else if (S.mode === 'object') texto.cerrar(); else texto.ocultar(); } };
 over.onpointerup = lift; over.onpointercancel = lift;
 over.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(clamp(e.deltaY * (e.deltaMode ? 20 : 1), -120, 120) * .0022), e.offsetX, e.offsetY); }, {passive: false});
 over.onkeydown = e => { const k = {ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60]}[e.key]; if (k) { pan(...k); e.preventDefault(); } else if (e.key === '+' || e.key === '=') zoomBy(.8); else if (e.key === '-') zoomBy(1.25); else if (e.key === 'Enter') { const near = sky.hot.map(h => [Math.hypot(h.p[0] - sky.w / 2, h.p[1] - sky.h / 2) + h.rank * 6, h.o]).sort((a, b) => a[0] - b[0])[0]; if (near) select(near[1]); } };
@@ -430,8 +453,15 @@ const boot = d => {
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({place: S.place, day: isTonight() ? null : S.night.day, stop: S.tour, view: S.view, t: S.t}));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
+{ // pantalla completa; donde el navegador no la ofrece (iPhone), el botón no aparece
+  const raiz = document.documentElement, pide = raiz.requestFullscreen || raiz.webkitRequestFullscreen, sale = document.exitFullscreen || document.webkitExitFullscreen, en = () => !!(document.fullscreenElement || document.webkitFullscreenElement), b = $('plena');
+  b.hidden = !pide || !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const ver = () => { const n = en() ? 'Salir de pantalla completa' : 'Pantalla completa'; raiz.classList.toggle('plena', en()); b.setAttribute('aria-label', n); b.title = n; touch(); };
+  b.onclick = async () => { try { await (en() ? sale.call(document) : pide.call(raiz, {navigationUI: 'hide'})); } catch (e) { console.warn('Pantalla completa:', e); } };
+  for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, ver);
+}
 setTimeout(() => sky.scope.load('Moon'), 300);
-const entrar = () => { if (calm || S.mode !== 'home') return; const v = {...S.view}; S.view = {...v, alt: Math.min(80, v.alt + 22), fov: Math.min(120, v.fov * 1.3)}; fly(v, 2200); }; // el cielo baja hasta el horizonte
+const entrar = () => { texto.cuenta(); if (calm || S.mode !== 'home') return; const v = {...S.view}; S.view = {...v, alt: Math.min(80, v.alt + 22), fov: Math.min(120, v.fov * 1.3)}; fly(v, 2200); }; // el cielo baja hasta el horizonte
 const pausar = () => { brujula.apagar(); quiet(); setRun(false); }; // al volver a la bienvenida: calla la voz, el avance automático y el reloj rápido
 window.planetarium = {S, entrar, pausar, bodyBy, sky, goStop, setPlace, select, catalog, CITIES};
 })().catch(e => dispatchEvent(new CustomEvent('cosmopanda:error', {detail: e})));

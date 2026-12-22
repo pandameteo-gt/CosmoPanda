@@ -4,7 +4,7 @@
 <meta name="claude:search" content="CosmoPanda abre con una bienvenida ilustrada (un panda con telescopio en el lago de Atitlán) y luego es un planetario interactivo en español con el cielo real de cualquier lugar y fecha; abre en Ciudad de Guatemala. Incluye un recorrido guiado por lo que se ve esa noche. Se arrastra para mirar alrededor, se acerca hasta una vista de telescopio, se adelanta la noche y se buscan estrellas y constelaciones. También: mapa estelar, carta celeste, star map, como Stellarium.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="bienvenida.css?v=20261222d">
+<link rel="stylesheet" href="bienvenida.css?v=20261222f">
 <script>try{if(sessionStorage.getItem("cosmopanda.dentro"))document.documentElement.classList.add("dentro")}catch{}</script>
 <style>
 :root{color-scheme:dark;--ground:#04161b;--raise:#0d2a31;--line:#24464e;--ink:#eaf4f3;--soft:#a3bfc1;--hot:#ff9580;--on:#2b0d07}
@@ -28,7 +28,8 @@ button:disabled{opacity:.4;cursor:default}
 #bar>div{display:flex;gap:8px}#bar button{pointer-events:auto}
 #bar button{background:color-mix(in srgb,var(--ground) 78%,transparent)}
 #place{overflow:hidden;text-overflow:ellipsis;max-width:300px}
-#firma{position:absolute;left:max(3vw,16px);bottom:0;display:flex;align-items:center;gap:12px;pointer-events:none;background:var(--ground);border-radius:22px;box-shadow:0 0 0 6px var(--ground)}#brand{font-size:24px;font-weight:600;color:var(--hot)}
+#abajo{position:absolute;left:max(3vw,16px);right:84px;bottom:0;display:flex;flex-wrap:wrap-reverse;align-items:center;gap:8px 18px;pointer-events:none}
+#firma{display:flex;align-items:center;gap:12px;pointer-events:none;background:var(--ground);border-radius:22px;box-shadow:0 0 0 6px var(--ground)}#brand{font-size:24px;font-weight:600;color:var(--hot)}
 #firma button{pointer-events:auto;padding:0 12px;font-size:15px;color:var(--soft);background:none}#firma #volverInicio{display:inline-flex;align-items:center;gap:8px;color:var(--ink)}#volverInicio img{border-radius:50%}#brand{pointer-events:auto;cursor:pointer}#firma button:hover{color:var(--ink)}#brand[hidden]{display:none}
 #zoom{position:absolute;right:16px;bottom:14px;display:flex;flex-direction:column;gap:6px}
 #zoom button{width:44px;padding:0;font-size:22px;background:color-mix(in srgb,var(--ground) 94%,transparent)}
@@ -83,9 +84,19 @@ h1,h2{font-weight:500;font-size:clamp(28px,3.6vw,42px);line-height:1.05;margin:0
 #zoom #brujula[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--hot);background:var(--raise)}
 @media(pointer:coarse),(max-width:600px){#zoom #brujula{display:block}}
 @media(max-height:460px){#zoom{display:grid;grid-template-columns:auto auto;align-items:center}#zoom #brujula{grid-row:1/3;margin:0}}
-html.apuntando #panel{display:none}html.apuntando #desk{min-height:0}
-#rumbo{position:absolute;left:10px;top:62px;max-width:min(330px,calc(100% - 90px));padding:7px 14px;border-radius:18px;background:var(--ground);font-size:15px;line-height:1.35;pointer-events:none}#rumbo[hidden]{display:none}
+html.apuntando #panel,html.sinTexto #panel{display:none}html.apuntando #desk,html.sinTexto #desk{min-height:0}
+/* teléfonos: el texto se esconde solo y queda esta fila para volver a él */
+#ficha{flex:none;display:flex;gap:8px;max-width:1240px;width:100%;margin:0 auto}#ficha[hidden],#ficha button[hidden]{display:none}#ficha button{font-size:15px;padding:0 16px}#fichaIr{margin-left:auto}
+html.movil .acts .go,html.movil .acts #scope{display:none}
+#verTexto{background:var(--raise)}#verTexto::after{content:"";display:inline-block;width:7px;height:7px;margin-left:10px;border:solid var(--hot);border-width:2px 0 0 2px;transform:translateY(2px) rotate(45deg)}#verTexto[aria-expanded=true]::after{transform:translateY(-3px) rotate(225deg)}
+#plena{position:absolute;left:16px;top:64px;display:inline-flex;align-items:center;gap:9px;padding:0 13px;font-size:15px;background:color-mix(in srgb,var(--ground) 88%,transparent)}#plena[hidden],#plena span,#plena .salir{display:none}#plena i{font-style:normal}
+html.plena #plena{background:var(--hot);color:var(--on);font-weight:600;padding:0 18px}html.plena #plena span,html.plena #plena .salir{display:inline}html.plena #plena .abrir{display:none}
+@media(max-width:600px){#plena{left:10px;top:62px}#ficha{gap:6px}#ficha button{padding:0 13px;font-size:14px}html.movil #desk{gap:4px;max-height:62%}}
+
+#rumbo{position:absolute;left:10px;top:114px;max-width:min(330px,calc(100% - 90px));padding:7px 14px;border-radius:18px;background:var(--ground);font-size:15px;line-height:1.35;pointer-events:none}#rumbo[hidden]{display:none}
 #rumbo b{font-weight:600;color:var(--hot);display:block;font-variant-numeric:tabular-nums}#rumbo b:empty,#rumbo span:empty{display:none}
+@media(max-height:460px){#brand{display:none}#desk{min-height:0;max-height:76%;gap:2px;padding-block:4px}#panel{align-content:start}#ficha button{min-height:40px}#plena{left:200px;top:12px}#plena i{display:none}#rumbo{top:62px}
+ html.movil:not(.sinTexto):not(.apuntando) :is(#zoom,#abajo){display:none}}
 </style></head><body>
 <div id="bienvenida" role="region" aria-label="Bienvenida">
  <div id="escena"><img id="ilustracion" data-src="img/bienvenida.webp" width="1672" height="941" alt="Ilustración: CosmoPanda, un oso panda con capa de estrellas, mira el cielo con su telescopio frente al lago de Atitlán y sus volcanes al atardecer."></div>
@@ -135,12 +146,16 @@ html.apuntando #panel{display:none}html.apuntando #desk{min-height:0}
    <button id="credAjustes">Fuentes astronómicas y créditos</button>
    <p>La Luna se dibuja más grande de lo real hasta que te acercas.</p>
   </div>
-  <div id="firma"><div id="brand">CosmoPanda</div><button id="volverInicio" aria-label="Inicio: volver a la bienvenida de CosmoPanda" title="Volver a la bienvenida"><img src="img/panda.webp" width="32" height="32" alt="">Inicio</button><button id="credVisor" aria-label="Fuentes astronómicas y créditos">Créditos</button></div>
+  <div id="abajo">
+   <div id="firma"><div id="brand">CosmoPanda</div><button id="volverInicio" aria-label="Inicio: volver a la bienvenida de CosmoPanda" title="Volver a la bienvenida"><img src="img/panda.webp" width="32" height="32" alt="">Inicio</button><button id="credVisor" aria-label="Fuentes astronómicas y créditos">Créditos</button></div>
+  </div>
+  <button id="plena" hidden aria-label="Pantalla completa" title="Pantalla completa"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="abrir" d="M1.5 6.5v-5h5M11.5 1.5h5v5M16.5 11.5v5h-5M6.5 16.5h-5v-5"/><path class="salir" d="M3 3l12 12M15 3L3 15"/></svg><span>Salir<i> de pantalla completa</i></span></button>
   <div id="rumbo" hidden><b id="rumboTxt" aria-hidden="true"></b><span id="rumboMsg" role="status"></span></div>
   <div id="zoom"><button id="brujula" aria-pressed="false" aria-label="Brújula: mover el cielo con el teléfono" title="Brújula"><svg viewBox="-28 -28 56 56" aria-hidden="true"><g id="rosa"><path d="M0-15 4.5 0H-4.5Z" fill="var(--hot)"/><path d="M0 15 4.5 0H-4.5Z" fill="var(--soft)"/><text y="-20" fill="var(--hot)">N</text><text x="20.5">E</text><text y="20.5">S</text><text x="-20.5">O</text></g></svg></button><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button></div>
  </main>
  <section id="desk" aria-label="Guía">
   <div id="panel" aria-live="polite"><div><h1>CosmoPanda</h1><p>Calculando qué se ve desde Ciudad de Guatemala.</p></div></div>
+  <div id="ficha" hidden><button id="verTexto" aria-controls="panel" aria-expanded="false"></button><button id="fichaVer" hidden></button><button id="fichaIr" class="go" hidden></button></div>
   <div id="time">
    <button id="play" aria-label="Correr la noche"></button>
    <div id="night"><div id="band"></div><div id="hours"></div><input id="t" type="range" min="0" max="1000" step="1" aria-label="Hora de la noche"></div>
@@ -172,5 +187,5 @@ html.apuntando #panel{display:none}html.apuntando #desk{min-height:0}
   <p>Tipografía <a href="https://fonts.google.com/specimen/Jost" target="_blank" rel="noopener">Jost</a>, de Owen Earl (indestructible type*), con licencia SIL Open Font, servida por Google Fonts.</p>
   <p>Los avisos de licencia completos están en <a href="LICENSES.txt" target="_blank" rel="noopener">LICENSES.txt</a>.</p></section>
 </dialog>
-<script src="bienvenida.js?v=20261222d"></script>
+<script src="bienvenida.js?v=20261222f"></script>
 </body></html>
