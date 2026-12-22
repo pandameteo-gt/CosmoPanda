@@ -195,7 +195,7 @@ const isTonight = () => S.night.day === tonight().day;
 const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a.at(-1);
 function clearLit() { S.lit = null; S.meteors = null; }
 function home() {
-  S.mode = 'home'; S.tour = null; S.focus = null; clearLit(); quiet(); const n = S.night, u = S.notes.up, moon = S.stops.find(s => s.id === 'Moon');
+  S.mode = 'home'; $('brand').hidden = false; S.tour = null; S.focus = null; clearLit(); quiet(); const n = S.night, u = S.notes.up, moon = S.stops.find(s => s.id === 'Moon');
   const sun = n.always === 'day' ? 'El Sol no se oculta, así que este es el cielo en su punto más bajo.' : n.always === 'night' ? 'El Sol no sale en todo el día.' : `El Sol se oculta ${aLas(n.sunset)}${n.dark ? ` y ya está totalmente oscuro ${aLas(n.dark)}` : '; no llega a oscurecer del todo'}.`.replace('m..', 'm.');
   const lit = Math.round(A.Illumination('Moon', new Date(n.mid)).phase_fraction * 100);
   const pl = u.length ? `Durante la noche se ${u.length > 1 ? 'ven' : 've'} ${andList(u)}` : 'No hay planetas brillantes bien ubicados';
@@ -219,7 +219,7 @@ function narrate(text) {
   if (auto) autoTimer = setTimeout(next, read);
 }
 function goStop(i) {
-  const s = S.stops[i]; S.mode = 'tour'; S.tour = i; S.live = false; setRun(false); clearLit(); closePops(); S.focus = null;
+  const s = S.stops[i]; S.mode = 'tour'; $('brand').hidden = true; S.tour = i; S.live = false; setRun(false); clearLit(); closePops(); S.focus = null;
   const later = i && s.t - S.stops[i - 1].t > 5 * MIN, aim = s.body || s.aim;
   if (s.dome) fly({az: S.place.lat < 0 ? 0 : 180, alt: 90, fov: 200}, 2600, s.t);
   else {
@@ -255,7 +255,7 @@ function whereLine() {
   el.textContent = `${cap(aLas(S.t))}, ${g.alt < 0 ? 'está bajo el horizonte' : whereIs(g)}`;
 }
 function select(o, go) {
-  quiet(); S.mode = 'object'; S.tour = null; clearLit(); S.focus = o; compute();
+  quiet(); S.mode = 'object'; $('brand').hidden = true; S.tour = null; clearLit(); S.focus = o; compute();
   const v = targetV(o), g = altOf(v, rotAt(S.t)), rs = riseSet(o, S.t); let what = '', more = [];
   if (o.kind === 'body') {
     const c = conOf(o.v);

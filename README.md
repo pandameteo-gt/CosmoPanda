@@ -1,4 +1,6 @@
-# Planetario de esta noche
+# CosmoPanda
+
+**[Abrir CosmoPanda](https://pandameteo-gt.github.io/CosmoPanda/)**
 
 Planetario interactivo en español con el cielo real de cualquier lugar y fecha. Abre en Ciudad de Guatemala e incluye un recorrido guiado por lo que se ve esa noche.
 
