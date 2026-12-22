@@ -137,7 +137,7 @@ class Sky {
   draw(s) { // s: {bodies, sunAlt, moonUp, dark, opts, focus, tour, meteors}
     this.paintBack(s);
     const c = this.ctx; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, this.w, this.h);
-    this.hot = []; this.boxes = []; c.lineCap = c.lineJoin = 'round';
+    this.hot = []; this.boxes = []; this.cardinal = null; c.lineCap = c.lineJoin = 'round';
     const fov = this.view.fov, night = 1 - smooth(-8, 0, s.sunAlt), figs = new Set(s.tour?.figures || (s.focus?.kind === 'figure' ? [s.focus.id] : []));
     const base = {city: 3.4, suburb: 4.9, rural: 6.5}[s.dark];
     const limit = Math.min(6.6, base - 9 * smooth(-14, 2, s.sunAlt) - (s.dark === 'city' ? .3 : 1.1) * s.moonUp + Math.max(0, Math.log2(60 / fov)) * .9);
@@ -169,6 +169,7 @@ class Sky {
     for (const b of [...s.bodies].sort((a, b) => b.dist - a.dist)) this.body(b, s, limit);
     if (s.tour?.hop) this.hop(s.tour.hop);
     if (s.meteors) this.meteors(s.meteors);
+    this.compass(s.stops || []); // antes que los nombres, para que le dejen sitio
     // labels, most important first
     if (s.focus) this.ring(s.focus, s);
     if (s.opts.names) {
@@ -185,7 +186,7 @@ class Sky {
       }
       if (fov < 70 && s.opts.deep) for (const x of this.hot) if (x.o.kind === 'deep' && x.o !== s.focus && (x.o.mag < 4.2 || fov < 25)) this.label(x.o.name, x.p, 10, 14, '#b9d3d4');
     }
-    this.compass();
+    if (s.opts.grid) this.gridLabels();
     if (s.opts.red) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(225,45,30,.88)'; c.fillRect(0, 0, this.w, this.h); c.globalCompositeOperation = 'source-over'; }
   }
   paintBack(s) {
@@ -217,10 +218,15 @@ class Sky {
     c.stroke(); c.setLineDash([]);
   }
   grid() {
-    const ring = (f, n) => this.poly(Array.from({length: n + 1}, (_, i) => f(i / n)), 'rgba(150,200,210,.28)', 1);
+    const ring = (f, n) => this.poly(Array.from({length: n + 1}, (_, i) => f(i / n)), 'rgba(255,112,92,.2)', 1); // rojizo y tenue: orienta sin competir con las estrellas
+    if (this.view.fov < 6) return;
     const dir = (az, alt) => [Math.cos(alt * D2R) * Math.sin(az * D2R), Math.cos(alt * D2R) * Math.cos(az * D2R), Math.sin(alt * D2R)];
-    for (const alt of [15, 30, 45, 60, 75]) { ring(t => dir(t * 360, alt), 120); const p = this.put(dir(this.view.az + 3, alt)); if (this.onScreen(p, -10)) this.label(alt + '°', p, 4, 13, '#a3bfc1'); }
+    for (const alt of [15, 30, 45, 60, 75]) { ring(t => dir(t * 360, alt), 120); }
     for (let az = 0; az < 360; az += 30) ring(t => dir(az, t * 88), 40);
+  }
+  gridLabels() { // al final, para que nunca le quiten el sitio al nombre de una estrella
+    if (this.view.fov < 6) return;
+    for (const alt of [15, 30, 45, 60, 75]) { const a = (this.view.az + 3) * D2R, h = alt * D2R, p = this.put([Math.cos(h) * Math.sin(a), Math.cos(h) * Math.cos(a), Math.sin(h)]); if (this.onScreen(p, -10)) this.label(alt + '°', p, 4, 13, 'rgba(255,138,118,.7)'); }
   }
   hop(vs) {
     const c = this.ctx;
@@ -310,16 +316,34 @@ class Sky {
       this.boxes.push(b); c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(3,18,24,.65)'; c.strokeText(text, x, y); c.fillStyle = css; c.fillText(text, x, y); return b;
     }
   }
-  compass() {
-    const dome = this.view.fov > 130, c = this.ctx;
+  compass(stops) { // stops: rectángulos de los botones, para no quedar debajo de ellos
+    const dome = this.view.fov > 130, c = this.ctx, near = Math.round(this.view.az / 90) % 4 * 2, taken = [...stops]; let seen = false;
+    const free = (x, y, w, h) => !taken.some(q => x < q[2] && x + w > q[0] && y < q[3] && y + h > q[1]);
     ['Norte', 'Noreste', 'Este', 'Sureste', 'Sur', 'Suroeste', 'Oeste', 'Noroeste'].forEach((n, i) => {
       if (this.view.fov < 6) return;
       const a = i * 45 * D2R, e = (dome ? -3.5 : -2.2) * D2R, p = this.put([Math.cos(e) * Math.sin(a), Math.cos(e) * Math.cos(a), Math.sin(e)]); if (!p) return;
       c.font = `${i % 2 ? 400 : 500} ${i % 2 ? 14 : 17}px Jost,Futura,sans-serif`; const w = c.measureText(n).width; let x = p[0] - w / 2;
       if (dome) { if (p[0] < this.w / 2 - 20) x = p[0] - w; else if (p[0] > this.w / 2 + 20) x = p[0]; }
       if (p[1] > this.h - 4 || p[1] < 0 || x < 0 || x + w > this.w) return;
-      c.textBaseline = 'middle'; c.fillStyle = i % 2 ? '#a3bfc1' : '#eaf4f3'; c.fillText(n, x, p[1]);
+      c.textBaseline = 'middle'; c.fillStyle = i === near ? '#ff8a76' : i % 2 ? '#a3bfc1' : '#eaf4f3'; c.fillText(n, x, p[1]);
+      if (i === near) seen = free(x, p[1] - 9, w, 18); taken.push([x - 4, p[1] - 11, x + w + 4, p[1] + 11]);
     });
+    if (!seen && !dome) this.edge(['Norte', 'Este', 'Sur', 'Oeste'][near / 2], near * 45 * D2R, free);
+  }
+  edge(name, az, free) { // el punto cardinal más cercano, en la orilla y con una flecha hacia él
+    const c = this.ctx, d = [Math.sin(az), Math.cos(az), 0], x0 = dot(d, this.R), y0 = -dot(d, this.U), l = Math.hypot(x0, y0) || 1, dx = x0 / l, dy = y0 / l;
+    c.font = '600 15px Jost,Futura,sans-serif'; const w = c.measureText(name).width + 38, h = 28, X = this.w / 2 - w / 2 - 8, Y = this.h / 2 - h / 2 - 8;
+    const side = X * Math.abs(dy) < Y * Math.abs(dx), k = side ? X / Math.abs(dx) : Y / Math.abs(dy), cx = this.w / 2 + dx * k, cy = this.h / 2 + dy * k; let x = cx, y = cy;
+    // si un botón ocupa ese sitio, se corre por la misma orilla; si no cabe, prueba un poco más adentro
+    busca: for (let fila = 0; fila < 8; fila++) for (let i = 0; i < 90; i++) {
+      const s = Math.ceil(i / 2) * 8 * (i % 2 ? -1 : 1), q = fila * 18, tx = side ? cx - Math.sign(dx) * q : clamp(cx + s, this.w / 2 - X, this.w / 2 + X), ty = side ? clamp(cy + s, this.h / 2 - Y, this.h / 2 + Y) : cy - Math.sign(dy) * q;
+      if (free(tx - w / 2 - 3, ty - h / 2 - 3, w + 6, h + 6)) { x = tx; y = ty; break busca; }
+    }
+    this.boxes.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]);
+    c.fillStyle = 'rgba(3,18,24,.66)'; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, y - h / 2, w, h, 14) : c.rect(x - w / 2, y - h / 2, w, h); c.fill();
+    const left = side && dx < 0, ax = x + (left ? -1 : 1) * (w / 2 - 15), t = Math.atan2(dy, dx); c.fillStyle = '#ff8a76';
+    c.beginPath(); c.moveTo(ax + 6 * Math.cos(t), y + 6 * Math.sin(t)); c.lineTo(ax + 6 * Math.cos(t + 2.4), y + 6 * Math.sin(t + 2.4)); c.lineTo(ax + 6 * Math.cos(t - 2.4), y + 6 * Math.sin(t - 2.4)); c.fill();
+    c.textBaseline = 'middle'; c.fillText(name, x - w / 2 + (left ? 27 : 11), y + .5); this.cardinal = {name, x, y, w, h};
   }
   meteors({v, list, now}) {
     const c = this.ctx, d0 = this.hor(v);

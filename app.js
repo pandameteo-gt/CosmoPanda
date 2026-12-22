@@ -24,7 +24,8 @@ const zoned = (day, h, tz) => { const [y, m, d] = day.split('-').map(Number), wa
 const LANG = 'es-GT', HOME = CITIES[0]; // Ciudad de Guatemala
 const SUN = A.Body.Sun;
 const saved = store.get('place'), S = {place: saved && saved.tz ? saved : HOME, byDefault: !saved, t: Date.now(), run: false, live: false, view: {az: 180, alt: 25, fov: 80}, focus: null, track: null, off: [0, 0], tour: null, mode: 'home',
-  dark: store.get('dark', 'rural'), opts: {lines: true, names: true, deep: true, path: false, grid: false, red: false, ...store.get('opts', {})}};
+  dark: store.get('dark', 'rural'), opts: {lines: true, names: true, deep: true, path: false, grid: true, red: false, ...store.get('opts', {})}};
+if (!store.get('rejilla')) { S.opts.grid = true; store.set('rejilla', 1); } // ahora viene encendida; quien la apague en Ajustes la conserva apagada
 let obs = new A.Observer(S.place.lat, S.place.lon, 0);
 const rotAt = t => { const m = A.Rotation_EQJ_HOR(A.MakeTime(new Date(t)), obs).rot; return [[-m[0][1], -m[1][1], -m[2][1]], [m[0][0], m[1][0], m[2][0]], [m[0][2], m[1][2], m[2][2]]]; };
 const altOf = (v, rot) => Sky.altaz([dot(rot[0], v), dot(rot[1], v), dot(rot[2], v)]);
@@ -148,12 +149,13 @@ function frame(now) {
   if (dirty && sky.w > 0 && sky.h > 0) { dirty = false; render(); }
   requestAnimationFrame(frame);
 }
+const botones = () => { const o = $('sky').getBoundingClientRect(); return ['place', 'find', 'dome', 'look', 'plena', 'firma', 'zoom', 'rumbo'].map(id => $(id).getBoundingClientRect()).filter(r => r.width).map(r => [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]); };
 function render() {
   compute(); const rot = rotAt(S.t);
   if (S.track) { const g = altOf(targetV(S.track), rot); S.view.az = g.az + S.off[0]; S.view.alt = clamp(g.alt + S.off[1], -10, 90); }
   sky.setView(S.view, rot);
   const sun = bodyBy.get('Sun'), moon = bodyBy.get('Moon'), sh = sky.hor(sun.v), mh = sky.hor(moon.v);
-  sky.draw({bodies, sunAlt: Sky.altaz(sh).alt, sunHor: sh, moonHor: mh, sunV: sun.v, moonUp: smooth(-.02, .3, mh[2]) * moon.lit ** 1.5, dark: S.dark, opts: S.opts, focus: S.focus, tour: S.lit, meteors: S.meteors});
+  sky.draw({bodies, sunAlt: Sky.altaz(sh).alt, sunHor: sh, moonHor: mh, sunV: sun.v, moonUp: smooth(-.02, .3, mh[2]) * moon.lit ** 1.5, dark: S.dark, opts: S.opts, focus: S.focus, tour: S.lit, meteors: S.meteors, stops: botones()});
   const c = clock(S.t); if (c !== clockText) { clockText = c; $('clock').textContent = c; $('t').setAttribute('aria-valuetext', c); if (S.mode === 'object' && !anim) whereLine(); }
   $('t').value = (S.t - S.night.start) / (S.night.end - S.night.start) * 1000;
   $('dome').setAttribute('aria-pressed', S.view.fov > 130);
