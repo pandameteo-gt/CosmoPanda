@@ -1,0 +1,69 @@
+/* Pantalla de bienvenida y panel de créditos. Azul medianoche, dorado y blanco marfil. */
+:root{--noche:#0B132B;--oro:#DAB579;--marfil:#FFF4DE}
+#bienvenida{position:fixed;inset:0;z-index:10;overflow:hidden;background:var(--noche);color:var(--marfil);opacity:1;transition:opacity .9s ease}
+#bienvenida.sale{opacity:0;pointer-events:none}
+#bienvenida[hidden],.dentro #bienvenida:not(.error){display:none}
+/* La escena mantiene siempre la proporción de la ilustración (1672 x 941): solo se recorta, nunca se deforma. */
+#escena{--alto:max(100vh,56.28vw);position:absolute;right:0;height:var(--alto);aspect-ratio:1672/941;top:calc((100vh - var(--alto))*.6)}
+#escena img{display:block;width:100%;height:100%}
+#escena i{position:absolute;width:1.5%;aspect-ratio:1;margin:-.75% 0 0 -.75%;border-radius:50%;background:radial-gradient(circle,#fff 0 8%,rgba(255,244,222,.55) 16%,rgba(255,244,222,0) 65%);opacity:.15;animation:titila 4s ease-in-out infinite}
+@keyframes titila{50%{opacity:.95}}
+#velo{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,19,43,.9) 0,rgba(11,19,43,.68) 32%,rgba(11,19,43,0) 60%),linear-gradient(0deg,rgba(11,19,43,.85) 0,rgba(11,19,43,0) 20%)}
+#saludo{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:0;padding:24px 24px 90px max(6vw,24px);width:min(780px,48vw);overflow:auto}
+#saludo>*{animation:aparece 1.1s ease both;flex:none}
+#saludo>:nth-child(2){animation-delay:.15s}#saludo>:nth-child(3){animation-delay:.35s}#saludo>:nth-child(4){animation-delay:.5s}#saludo>:nth-child(n+5){animation-delay:.6s}
+@keyframes aparece{from{opacity:0}}
+#presenta{margin:0;color:var(--oro);font-size:16px;font-weight:500;letter-spacing:.1em}
+#bienvenida h1{margin:4px 0 14px;font-size:clamp(48px,6.4vw,96px);font-weight:500;line-height:1;letter-spacing:-.02em;color:var(--marfil)}
+#lema{margin:0 0 12px;font-size:clamp(20px,2vw,27px);line-height:1.25;max-width:22em;text-wrap:balance}
+#invita{margin:0 0 26px;font-size:17px;line-height:1.5;max-width:27em;color:#e9dfcb}
+#avance{height:6px;border-radius:3px;background:rgba(255,244,222,.22);overflow:hidden;max-width:430px}
+#avance div{height:100%;width:0;background:var(--oro);border-radius:3px;transition:width .2s linear}
+#partes{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:2px 20px;font-size:15px;color:#e9dfcb;max-width:520px;font-variant-numeric:tabular-nums}
+#partes li[data-listo]{color:var(--oro)}#partes li[data-falla]{color:#ffb4a2}
+#estado{margin:8px 0 0;font-size:16px;min-height:1.5em}
+#botones{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+#bienvenida button,#creditos button{min-height:48px;border-radius:24px}
+#continuar,#reintentar{background:var(--oro);color:var(--noche);font-size:18px;font-weight:600;padding:0 30px}
+#continuar:hover:not(:disabled),#reintentar:hover{background:var(--marfil)}
+#continuar:disabled{background:rgba(255,244,222,.18);color:rgba(255,244,222,.75);opacity:1}
+#reintentar[hidden],#continuar[hidden]{display:none}
+#pie{position:absolute;inset:auto 0 0;padding:10px max(6vw,24px) 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;font-size:14px;color:var(--marfil)}
+#pie p{margin:0}
+#pie button{min-height:44px;background:none;padding:0;color:var(--oro);text-decoration:underline;text-underline-offset:4px;font-size:15px;white-space:normal;text-align:left}
+#pie button:hover{color:var(--marfil)}
+#bienvenida :focus-visible,#creditos :focus-visible{outline:2px solid var(--marfil);outline-offset:3px}
+
+/* Vertical: teléfonos y tabletas de pie. El texto va en el cielo y el panda abajo. */
+@media(max-aspect-ratio:11/10){
+ #escena{--alto:min(66vh,128vw);top:auto;bottom:0;-webkit-mask-image:linear-gradient(transparent,#000 26%);mask-image:linear-gradient(transparent,#000 26%)}
+ #velo{background:linear-gradient(180deg,rgba(11,19,43,.9) 34%,rgba(11,19,43,0) 62%),linear-gradient(0deg,rgba(11,19,43,.92) 0,rgba(11,19,43,.55) 9%,rgba(11,19,43,0) 20%)}
+ #saludo{width:100%;justify-content:flex-start;padding:max(5vh,20px) 24px 100px}
+ #bienvenida h1{font-size:clamp(46px,13.5vw,92px);margin:0 0 8px}
+ #lema{font-size:clamp(18px,3.4vw,27px);margin-bottom:6px}#invita{font-size:clamp(15px,2.3vw,18px);line-height:1.4;margin-bottom:14px}
+ #partes{font-size:14px;gap:0 14px;margin-top:8px}#estado{margin-top:4px;font-size:15px}#botones{margin-top:8px}
+ #pie{padding:4px 24px 8px;justify-content:center;text-align:center}#pie p{text-wrap:balance}
+}
+@media(max-aspect-ratio:11/10) and (max-height:700px){
+ #escena{--alto:min(54vh,128vw)}#saludo{padding-top:14px}#presenta{font-size:14px}#bienvenida h1{font-size:42px;margin-bottom:4px}#lema{font-size:17px}#invita{font-size:14px;margin-bottom:10px}
+}
+/* Teléfonos acostados y ventanas muy bajas */
+@media(max-height:520px) and (min-aspect-ratio:11/10){
+ #saludo{padding:12px 12px 52px max(5vw,20px);width:min(560px,50vw)}
+ #presenta{font-size:13px}#bienvenida h1{font-size:44px;margin:0 0 4px}#lema{font-size:17px;margin-bottom:4px}#invita{font-size:14px;line-height:1.35;margin-bottom:10px}
+ #partes{font-size:13px;margin-top:6px;gap:0 14px}#estado{font-size:14px;margin-top:2px}#botones{margin-top:6px}#bienvenida #botones button{min-height:44px}
+ #pie{padding-block:0 4px;font-size:13px}#pie button{font-size:14px}
+}
+
+/* Créditos: el mismo panel se abre desde la bienvenida y desde el visor */
+#creditos{width:min(720px,calc(100vw - 32px));max-height:min(86vh,820px);padding:0;border:1px solid rgba(218,181,121,.5);border-radius:6px 24px 24px 24px;background:var(--noche);color:var(--marfil);overflow:auto}
+#creditos::backdrop{background:rgba(4,8,20,.72)}
+#creditos header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;background:var(--noche);border-bottom:1px solid rgba(218,181,121,.3)}
+#creditos h2{font-size:26px;line-height:1.1}
+#creditos header button{background:rgba(255,244,222,.12);flex:none}#creditos header button:hover{background:rgba(255,244,222,.24)}
+#creditos section{padding:16px 24px 0}#creditos section:last-child{padding-bottom:24px}
+#creditos h3{margin:0 0 4px;font-size:19px;font-weight:600;color:var(--oro)}
+#creditos p,#creditos ul{margin:0 0 8px;font-size:16px;line-height:1.5}#creditos ul{padding-left:20px}#creditos li{margin-bottom:5px}
+#creditos a{color:var(--marfil);text-decoration-color:var(--oro);text-underline-offset:3px;overflow-wrap:anywhere}#creditos a:hover{color:var(--oro)}
+.red #creditos{--noche:#120202;--marfil:#ff6a5c;--oro:#ff5a48}
+@media(prefers-reduced-motion:reduce){#bienvenida,#avance div{transition:none}#escena i,#saludo>*{animation:none}#escena i{opacity:.4}}

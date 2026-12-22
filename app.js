@@ -7,9 +7,9 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('planet
 
 let stars, figures;
 try {
-  const get = async f => { const r = await fetch(f); if (!r.ok) throw Error(f + ' ' + r.status); return r.json(); };
+  const get = async f => { const ya = window.cosmoPandaDatos?.[f]; if (ya) return ya; const r = await fetch(f); if (!r.ok) throw Error(f + ' ' + r.status); return r.json(); };
   [stars, figures] = await Promise.all([get('stars.json'), get('constellations.json')]);
-} catch (e) { $('load').textContent = 'No se pudo cargar el catálogo de estrellas. Revisa tu conexión y vuelve a cargar la página.'; console.error(e); return; }
+} catch (e) { $('load').textContent = 'No se pudo cargar el catálogo de estrellas. Revisa tu conexión y vuelve a cargar la página.'; throw e; }
 $('load').remove();
 stars = stars.map(([ra, dec, mag, bv, name, bayer, con, id]) => ({ra, dec, mag, bv, name: STAR_NAMES[name] || name, intl: name, bayer, con, id}));
 figures = figures.map(f => ({kind: 'figure', ...f}));
@@ -376,10 +376,12 @@ const boot = d => {
   setPlace(d?.place?.tz ? d.place : S.place, d?.day || null);
   if (d?.stop && S.stops[d.stop]) goStop(d.stop); else if (d?.view) { S.view = d.view; S.t = d.t; }
   requestAnimationFrame(frame);
+  requestAnimationFrame(() => dispatchEvent(new Event('cosmopanda:listo'))); // ya se dibujó el primer cielo
 };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({place: S.place, day: isTonight() ? null : S.night.day, stop: S.tour, view: S.view, t: S.t}));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 setTimeout(() => sky.scope.load('Moon'), 300);
-window.planetarium = {S, bodyBy, sky, goStop, setPlace, select, catalog, CITIES};
-})();
+const entrar = () => { if (calm || S.mode !== 'home') return; const v = {...S.view}; S.view = {...v, alt: Math.min(80, v.alt + 22), fov: Math.min(120, v.fov * 1.3)}; fly(v, 2200); }; // el cielo baja hasta el horizonte
+window.planetarium = {S, entrar, bodyBy, sky, goStop, setPlace, select, catalog, CITIES};
+})().catch(e => dispatchEvent(new CustomEvent('cosmopanda:error', {detail: e})));

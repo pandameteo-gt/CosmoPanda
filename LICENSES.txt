@@ -1,4 +1,9 @@
-Star, constellation and Milky Way data derived from d3-celestial (https://github.com/ofrohn/d3-celestial)
+stars.json, constellations.json, milkyway.js: derived from d3-celestial (https://github.com/ofrohn/d3-celestial)
+Changes: converted to compact JSON; Spanish constellation names adapted; Milky Way outlines rasterised and blurred.
+Upstream sources credited by d3-celestial: XHIP Extended Hipparcos Compilation, Anderson & Francis 2012 (VizieR V/137D);
+Kostjuk 2002 (VizieR IV/27A); Smith 1996 (VizieR IV/22); General Catalogue of Variable Stars (VizieR B/gcvs);
+Gliese+ 1991 (VizieR V/70A); IAU constellation pages; Milky Way Outline Catalog, Jose R. Vieira.
+Hipparcos Catalogue: European Space Agency.
 
 Copyright (c) 2015, Olaf Frohn
 All rights reserved.
@@ -41,4 +46,9 @@ SOFTWARE.
 mapas/*.jpg: Solar System Scope Texture Library (https://www.solarsystemscope.com/textures)
 Copyright (c) 2010-2017, Solar System Scope
 License: Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/)
-Changes: resized and recompressed.
+Files taken from the Qt 3D examples (https://github.com/qt/qt3d), whose original notice reads:
+  www.solarsystemscope.com/textures distributed under the terms of https://creativecommons.org/licenses/by/4.0/
+Changes: resized and recompressed as JPEG; brightness, contrast and lighting adjusted when drawn; Venus recoloured to cream-white.
+
+----
+Jost typeface (loaded from Google Fonts, not included here): Owen Earl, indestructible type*. SIL Open Font License 1.1.

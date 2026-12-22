@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>CosmoPanda</title>
-<meta name="claude:search" content="CosmoPanda, planetario interactivo en español con el cielo real de cualquier lugar y fecha; abre en Ciudad de Guatemala. Incluye un recorrido guiado por lo que se ve esa noche. Se arrastra para mirar alrededor, se acerca hasta una vista de telescopio, se adelanta la noche y se buscan estrellas y constelaciones. Cielo nocturno azul verdoso sobre un paisaje en silueta. También: mapa estelar, carta celeste, star map, planetarium, como Stellarium.">
+<meta name="claude:search" content="CosmoPanda abre con una bienvenida ilustrada (un panda con telescopio en el lago de Atitlán) y luego es un planetario interactivo en español con el cielo real de cualquier lugar y fecha; abre en Ciudad de Guatemala. Incluye un recorrido guiado por lo que se ve esa noche. Se arrastra para mirar alrededor, se acerca hasta una vista de telescopio, se adelanta la noche y se buscan estrellas y constelaciones. También: mapa estelar, carta celeste, star map, como Stellarium.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="bienvenida.css">
+<script>try{if(sessionStorage.getItem("cosmopanda.dentro"))document.documentElement.classList.add("dentro")}catch{}</script>
 <style>
 :root{color-scheme:dark;--ground:#04161b;--raise:#0d2a31;--line:#24464e;--ink:#eaf4f3;--soft:#a3bfc1;--hot:#ff9580;--on:#2b0d07}
 :root.red{--ground:#120202;--raise:#2a0605;--line:#5a120e;--ink:#ff6a5c;--soft:#cf4a3f;--hot:#ff5a48;--on:#1c0302}
@@ -26,7 +28,8 @@ button:disabled{opacity:.4;cursor:default}
 #bar>div{display:flex;gap:8px}#bar button{pointer-events:auto}
 #bar button{background:color-mix(in srgb,var(--ground) 78%,transparent)}
 #place{overflow:hidden;text-overflow:ellipsis;max-width:300px}
-#brand{position:absolute;left:max(3vw,16px);bottom:10px;font-size:24px;font-weight:600;color:var(--hot);pointer-events:none}#brand[hidden]{display:none}
+#firma{position:absolute;left:max(3vw,16px);bottom:0;display:flex;align-items:center;gap:12px;pointer-events:none}#brand{font-size:24px;font-weight:600;color:var(--hot)}
+#credVisor{pointer-events:auto;padding:0 12px;font-size:15px;color:var(--soft);background:color-mix(in srgb,var(--ground) 78%,transparent)}#credVisor:hover{color:var(--ink)}#brand[hidden]{display:none}
 #zoom{position:absolute;right:16px;bottom:14px;display:flex;flex-direction:column;gap:6px}
 #zoom button{width:44px;padding:0;font-size:22px;background:color-mix(in srgb,var(--ground) 78%,transparent)}
 .pop{position:absolute;top:66px;width:min(340px,calc(100% - 32px));max-height:calc(100% - 78px);overflow:auto;background:var(--ground);border:1px solid var(--line);border-radius:6px 22px 22px 22px;padding:16px;display:grid;gap:12px;z-index:2}
@@ -70,11 +73,27 @@ h1,h2{font-weight:500;font-size:clamp(28px,3.6vw,42px);line-height:1.05;margin:0
  .acts{max-width:none;justify-content:flex-start;margin-top:8px}.acts button{padding:0 15px}
  #bar{inset:10px 10px auto;gap:6px}#bar>div{gap:5px}#bar button{padding:0 10px;font-size:15px}#place{max-width:150px}
  #zoom{right:10px;bottom:8px}#time{gap:8px}#clock{font-size:16px;min-width:78px}#now{padding:0 4px}
- #brand{font-size:19px;bottom:2px}
+ #brand{font-size:19px}#firma{gap:4px}#credVisor{padding:0 8px;font-size:14px}
  #steps{order:-1;margin-top:0}
 }
 @media(max-height:620px) and (min-width:601px){#desk{min-height:240px}h1,h2{font-size:26px}#panel p{font-size:15px;line-height:1.35}}
 </style></head><body>
+<div id="bienvenida" role="region" aria-label="Bienvenida">
+ <div id="escena"><img id="ilustracion" data-src="img/bienvenida.webp" width="1672" height="941" alt="Ilustración: CosmoPanda, un oso panda con capa de estrellas, mira el cielo con su telescopio frente al lago de Atitlán y sus volcanes al atardecer."></div>
+ <div id="velo"></div>
+ <div id="saludo">
+  <p id="presenta">METEOPANDA PRESENTA</p>
+  <h1>CosmoPanda</h1>
+  <p id="lema">Del cielo de Guatemala a los confines del universo.</p>
+  <p id="invita">Explora las estrellas, los planetas y las constelaciones desde cualquier lugar de la Tierra.</p>
+  <div id="avance" role="progressbar" aria-label="Carga del planetario" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
+  <ul id="partes"><li id="parte-estrellas">Estrellas</li><li id="parte-constelaciones">Constelaciones</li><li id="parte-astronomia">Componentes astronómicos</li><li id="parte-visor">Visor</li></ul>
+  <p id="estado" role="status">Preparando el cielo de esta noche.</p>
+  <div id="botones"><button id="continuar" disabled>Continuar →</button><button id="reintentar" hidden>Reintentar</button></div>
+ </div>
+ <footer id="pie"><p>Creado por Joel Ixcamparij · MeteoPanda · Guatemala, 2026</p><button id="verCreditos">Fuentes astronómicas y créditos</button></footer>
+ <noscript><p style="position:absolute;inset:auto 24px 90px;margin:0">CosmoPanda necesita JavaScript para dibujar el cielo. Actívalo y recarga la página.</p></noscript>
+</div>
 <div id="app">
  <main id="sky">
   <canvas id="back" aria-hidden="true"></canvas>
@@ -104,9 +123,10 @@ h1,h2{font-weight:500;font-size:clamp(28px,3.6vw,42px);line-height:1.05;margin:0
    <label class="tick"><input type="checkbox" id="oPath">Camino del Sol y los planetas</label>
    <label class="tick"><input type="checkbox" id="oGrid">Cuadrícula de altura y dirección</label>
    <label class="tick"><input type="checkbox" id="oRed">Luz roja, para no encandilarte afuera</label></div>
-   <p>Estrellas y figuras de constelaciones: d3-celestial, de Olaf Frohn, con datos del catálogo Hipparcos. Planetas, Luna y Sol: Astronomy Engine, de Don Cross. Mapas de la Luna y los planetas: Solar System Scope, licencia CC BY 4.0, reducidos de tamaño; fases, giro e inclinación se calculan para la hora elegida. En Júpiter, la posición de la Gran Mancha Roja es aproximada. Los cúmulos y nebulosas son ilustraciones. La Luna se dibuja más grande de lo real hasta que te acercas.</p>
+   <button id="credAjustes">Fuentes astronómicas y créditos</button>
+   <p>La Luna se dibuja más grande de lo real hasta que te acercas.</p>
   </div>
-  <div id="brand">CosmoPanda</div>
+  <div id="firma"><div id="brand">CosmoPanda</div><button id="credVisor" aria-label="Fuentes astronómicas y créditos">Créditos</button></div>
   <div id="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button></div>
  </main>
  <section id="desk" aria-label="Guía">
@@ -118,5 +138,29 @@ h1,h2{font-weight:500;font-size:clamp(28px,3.6vw,42px);line-height:1.05;margin:0
   </div>
  </section>
 </div>
-<script src="milkyway.js"></script><script src="astronomy.browser.min.js"></script><script src="content.js"></script><script src="telescope.js"></script><script src="render.js"></script><script src="app.js"></script>
+<dialog id="creditos" aria-labelledby="tituloCreditos">
+ <header><h2 id="tituloCreditos">Fuentes astronómicas y créditos</h2><button id="cerrarCreditos">Cerrar</button></header>
+ <section><h3>CosmoPanda</h3><p>Creado por Joel Ixcamparij · MeteoPanda · Guatemala, 2026.</p></section>
+ <section><h3>Qué es ilustración y qué es cálculo</h3>
+  <ul><li><strong>Ilustración artística:</strong> la imagen de bienvenida, con CosmoPanda en el lago de Atitlán. Su Luna, sus estrellas y su Vía Láctea no representan un cielo real.</li>
+  <li><strong>Calculado:</strong> en el visor, la posición de estrellas, constelaciones, Sol, Luna y planetas, sus fases, y las horas de salida y puesta, para el lugar y el momento elegidos.</li>
+  <li><strong>Representación aproximada:</strong> el paisaje del horizonte, los meteoros animados, el aspecto de nebulosas, cúmulos y galaxias, los anillos de Saturno y la posición de la Gran Mancha Roja de Júpiter. La Luna se dibuja más grande de lo real hasta que te acercas.</li></ul></section>
+ <section><h3>Estrellas, constelaciones y Vía Láctea</h3>
+  <ul><li><a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">D3-Celestial</a>, de Olaf Frohn (licencia BSD de 3 cláusulas). De ahí provienen los archivos de datos, que convertimos a un formato más compacto. Los nombres en español se adaptaron para este proyecto.</li>
+  <li><a href="https://www.esa.int/articles/about-us/who-we-are/history/michael-perryman-mapping-the-stars-with-maths" target="_blank" rel="noopener">Catálogo Hipparcos</a>, de la Agencia Espacial Europea: posición, brillo y color de las 5,044 estrellas. D3-Celestial las toma de <a href="https://cdsarc.u-strasbg.fr/viz-bin/Cat?V/137D" target="_blank" rel="noopener">XHIP</a>, la compilación ampliada de Anderson y Francis (2012).</li>
+  <li>Nombres y designaciones, según D3-Celestial: Kostjuk (2002), <a href="https://cdsarc.u-strasbg.fr/viz-bin/Cat?IV/27A" target="_blank" rel="noopener">VizieR IV/27A</a>; Smith (1996), <a href="https://cdsarc.u-strasbg.fr/viz-bin/Cat?IV/22" target="_blank" rel="noopener">VizieR IV/22</a>; catálogo general de estrellas variables, <a href="https://cdsarc.u-strasbg.fr/viz-bin/Cat?B/gcvs" target="_blank" rel="noopener">GCVS</a>; y catálogo de estrellas cercanas de Gliese, <a href="https://cdsarc.u-strasbg.fr/viz-bin/Cat?V/70A" target="_blank" rel="noopener">VizieR V/70A</a>.</li>
+  <li>Figuras de las constelaciones: <a href="https://www.iau.org/public/themes/constellations/" target="_blank" rel="noopener">Unión Astronómica Internacional</a>, con ajustes de Olaf Frohn; nombres en otros idiomas, de Wikipedia.</li>
+  <li>Vía Láctea: <a href="http://www.skymap.com/milkyway_cat.htm" target="_blank" rel="noopener">Milky Way Outline Catalog</a>, de Jose R. Vieira. Convertimos sus contornos en una imagen suavizada.</li></ul></section>
+ <section><h3>Sol, Luna y planetas</h3>
+  <p><a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> 2.1.19, de Don Cross (licencia MIT), usado sin modificar para todos los cálculos.</p></section>
+ <section><h3>Mapas de la Luna y los planetas</h3>
+  <p><a href="https://play.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>, con licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Atribución 4.0</a>. Copyright © 2010-2017 Solar System Scope. Tomamos las copias que distribuye el proyecto <a href="https://github.com/qt/qt3d" target="_blank" rel="noopener">Qt 3D</a>.</p>
+  <p>Modificaciones que hicimos:</p>
+  <ul><li>Cambiamos el tamaño y volvimos a comprimir en JPEG los ocho mapas.</li><li>Al dibujarlos, los proyectamos sobre una esfera y ajustamos brillo, contraste e iluminación.</li><li>A Venus le cambiamos el tono anaranjado por blanco cremoso, más parecido a como se ve en luz visible.</li></ul></section>
+ <section><h3>Contenido propio y tipografía</h3>
+  <p>Los textos del recorrido, la lista de ciudades, los objetos de cielo profundo y las lluvias de meteoros se escribieron para este proyecto con valores aproximados de uso común; no son un catálogo de precisión.</p>
+  <p>Tipografía <a href="https://fonts.google.com/specimen/Jost" target="_blank" rel="noopener">Jost</a>, de Owen Earl (indestructible type*), con licencia SIL Open Font, servida por Google Fonts.</p>
+  <p>Los avisos de licencia completos están en <a href="LICENSES.txt" target="_blank" rel="noopener">LICENSES.txt</a>.</p></section>
+</dialog>
+<script src="bienvenida.js"></script>
 </body></html>

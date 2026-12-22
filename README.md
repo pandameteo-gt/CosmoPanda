@@ -17,6 +17,7 @@ Luego abre <http://localhost:8000>. También funciona en GitHub Pages u otro alo
 ## Archivos
 
 - `index.html`: estructura y estilos
+- `bienvenida.js`, `bienvenida.css`, `img/`: pantalla de bienvenida, carga y panel de créditos
 - `app.js`: reloj, cámara, planificador del recorrido y controles
 - `render.js`: dibujo del cielo (WebGL y canvas)
 - `telescope.js`, `mapas/`: vista de telescopio de la Luna y los planetas
@@ -25,4 +26,10 @@ Luego abre <http://localhost:8000>. También funciona en GitHub Pages u otro alo
 
 ## Créditos
 
-Datos de estrellas, constelaciones y Vía Láctea: [d3-celestial](https://github.com/ofrohn/d3-celestial), de Olaf Frohn. Posiciones del Sol, la Luna y los planetas: [Astronomy Engine](https://github.com/cosinekitty/astronomy), de Don Cross. Mapas de la Luna y los planetas: [Solar System Scope](https://www.solarsystemscope.com/textures), CC BY 4.0. Sus licencias están en `LICENSES.txt`.
+Creado por Joel Ixcamparij · MeteoPanda · Guatemala, 2026.
+
+- Estrellas, constelaciones y Vía Láctea: [D3-Celestial](https://github.com/ofrohn/d3-celestial), de Olaf Frohn (BSD de 3 cláusulas), con datos del [catálogo Hipparcos](https://www.esa.int/articles/about-us/who-we-are/history/michael-perryman-mapping-the-stars-with-maths) de la Agencia Espacial Europea.
+- Sol, Luna y planetas: [Astronomy Engine](https://github.com/cosinekitty/astronomy), de Don Cross (MIT).
+- Mapas de la Luna y los planetas: [Solar System Scope](https://play.solarsystemscope.com/textures/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modificados.
+
+La imagen de bienvenida es una ilustración artística, no un cielo calculado. El detalle de fuentes y cambios está en el panel «Fuentes astronómicas y créditos» de la página y en `LICENSES.txt`.
