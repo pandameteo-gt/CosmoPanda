@@ -43,7 +43,7 @@ function nightOf(day) {
   if (n.always === 'night' || n.deepest < -9) { n.from = sunAlt(noon) < -9 ? noon + 4 * HOUR : cross(-1, -9, noon) || n.mid; n.to = sunAlt(noon) < -9 ? noon + 20 * HOUR : cross(1, -9, n.from) || n.mid + HOUR; }
   else { n.from = n.mid - HOUR / 2; n.to = n.mid + HOUR / 2; }
   n.dark = n.deepest < -18 ? cross(-1, -18, noon) : null;
-  n.start = n.sunset ? n.sunset - 40 * MIN : noon; n.end = n.sunrise ? n.sunrise + 40 * MIN : noon + DAY;
+  n.start = noon; n.end = zoned(dayOf(noon + DAY, S.place.tz), 12, S.place.tz); // la barra: 24 horas locales, de mediodía a mediodía, con la noche al centro
   return n;
 }
 function tonight() { // the night in progress, or the next one
@@ -156,8 +156,8 @@ function render() {
   sky.setView(S.view, rot);
   const sun = bodyBy.get('Sun'), moon = bodyBy.get('Moon'), sh = sky.hor(sun.v), mh = sky.hor(moon.v);
   sky.draw({bodies, sunAlt: Sky.altaz(sh).alt, sunHor: sh, moonHor: mh, sunV: sun.v, moonUp: smooth(-.02, .3, mh[2]) * moon.lit ** 1.5, dark: S.dark, opts: S.opts, focus: S.focus, tour: S.lit, meteors: S.meteors, stops: botones()});
-  const c = clock(S.t); if (c !== clockText) { clockText = c; $('clock').textContent = c; $('t').setAttribute('aria-valuetext', c); if (S.mode === 'object' && !anim) whereLine(); }
-  $('t').value = (S.t - S.night.start) / (S.night.end - S.night.start) * 1000;
+  const c = clock(S.t), z = parts(S.t, 'UTC'), utc = `(${z.hour}:${z.minute} UTC)`; if (c + utc !== clockText) { clockText = c + utc; $('clock').innerHTML = `<b>${esc(c)}</b> <small>${utc}</small>`; $('t').setAttribute('aria-valuetext', `${c} ${utc}`); if (S.mode === 'object' && !anim) whereLine(); }
+  $('t').value = (S.t - S.night.start) / (S.night.end - S.night.start) * 1440;
   $('dome').setAttribute('aria-pressed', S.view.fov > 130);
   brujula.pintar();
 }
@@ -368,18 +368,19 @@ function select(o, go) {
 
 /* ---------- time strip ---------- */
 const ICON = {play: '<svg width="16" height="18" viewBox="0 0 16 18"><path d="M2 1l13 8-13 8z" fill="currentColor"/></svg>', stop: '<svg width="16" height="18" viewBox="0 0 16 18"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg>'};
-function setRun(on) { S.run = on; if (on) S.live = false; $('play').innerHTML = on ? ICON.stop : ICON.play; $('play').setAttribute('aria-label', on ? 'Pausar' : 'Correr la noche'); $('play').title = on ? 'Pausar' : 'Correr la noche'; }
+function setRun(on) { S.run = on; if (on) S.live = false; $('play').innerHTML = on ? ICON.stop : ICON.play; $('play').setAttribute('aria-label', on ? 'Pausar' : 'Correr el tiempo'); $('play').title = on ? 'Pausar' : 'Correr el tiempo'; }
 function band() {
   const n = S.night, span = n.end - n.start, stops = [];
-  for (let i = 0; i <= 28; i++) { const a = sunAlt(n.start + span * i / 28), T = [[-18, 12, 42, 52], [-12, 22, 68, 80], [-7, 74, 104, 112], [-3, 196, 122, 104], [0, 255, 172, 134], [6, 150, 196, 206]]; let k = 0; while (k < T.length - 2 && a > T[k + 1][0]) k++; const f = clamp((a - T[k][0]) / (T[k + 1][0] - T[k][0]), 0, 1); stops.push(`rgb(${[1, 2, 3].map(j => Math.round(mix(T[k][j], T[k + 1][j], f)))}) ${(i / 28 * 100).toFixed(1)}%`); }
+  for (let i = 0; i <= 48; i++) { const a = sunAlt(n.start + span * i / 48), T = [[-18, 12, 42, 52], [-12, 22, 68, 80], [-7, 74, 104, 112], [-3, 196, 122, 104], [0, 255, 172, 134], [6, 96, 142, 156]]; let k = 0; while (k < T.length - 2 && a > T[k + 1][0]) k++; const f = clamp((a - T[k][0]) / (T[k + 1][0] - T[k][0]), 0, 1); stops.push(`rgb(${[1, 2, 3].map(j => Math.round(mix(T[k][j], T[k + 1][j], f)))}) ${(i / 48 * 100).toFixed(1)}%`); }
   $('band').style.background = `linear-gradient(90deg,${stops})`; if (S.opts.red) $('band').style.background = 'var(--line)';
   const w = $('night').clientWidth || 600, hrs = span / HOUR, every = [1, 2, 3, 4, 6].find(e => hrs / e * 72 < w) || 6, out = [];
-  for (let t = Math.ceil(n.start / HOUR) * HOUR; t < n.end; t += HOUR) { const p = parts(t, S.place.tz), x = (t - n.start) / span * 100; if (+p.hour % every || x < 4 || x > 95) continue; out.push(`<span style="left:${x.toFixed(2)}%">${esc(fmt({hour: 'numeric'}).format(t - +p.minute * MIN))}</span>`); }
+  for (let t = Math.ceil(n.start / HOUR) * HOUR; t < n.end; t += HOUR) { const p = parts(t, S.place.tz), x = (t - n.start) / span * 100; if (+p.hour % every || x / 100 * w < 64 || (1 - x / 100) * w < 64) continue; out.push(`<span style="left:${x.toFixed(2)}%">${esc(fmt({hour: 'numeric'}).format(t - +p.minute * MIN))}</span>`); }
+  const h = t => esc(fmt({hour: 'numeric'}).format(t)); out.unshift(`<span class="ini">${h(n.start)}</span>`); out.push(`<span class="fin">${h(n.end)}</span>`);
   $('hours').innerHTML = out.join('');
 }
-$('t').oninput = e => { anim = null; S.live = false; setRun(false); S.t = S.night.start + e.target.value / 1000 * (S.night.end - S.night.start); if (S.mode === 'tour') quiet(); touch(); };
+$('t').oninput = e => { anim = null; S.live = false; setRun(false); S.t = S.night.start + e.target.value / 1440 * (S.night.end - S.night.start); if (S.mode === 'tour') quiet(); touch(); };
 $('play').onclick = () => { anim = null; if (!S.run && S.t >= S.night.end - MIN) S.t = S.night.start; setRun(!S.run); };
-$('now').onclick = () => { anim = null; setRun(false); S.live = true; S.t = Date.now(); const n = tonight(); if (n.day !== S.night.day) { S.night = n; plan(); } if (S.t < n.start || S.t > n.end) S.night = {...n, start: Math.min(n.start, S.t - 30 * MIN), end: Math.max(n.end, S.t + 30 * MIN)}; band(); placeLabel(); if (S.mode !== 'object') home(); touch(); };
+$('now').onclick = () => { anim = null; setRun(false); S.live = true; S.t = Date.now(); const n = tonight(); if (n.day !== S.night.day) { S.night = n; plan(); } if (S.t < n.start) { const s = S.t - parts(S.t, S.place.tz).minute * MIN; S.night = {...n, start: s, end: s + DAY}; } else S.night = n; /* por la mañana, las 24 horas empiezan en la hora actual y llegan hasta esta noche */ band(); placeLabel(); if (S.mode !== 'object') home(); touch(); };
 
 /* ---------- place and date ---------- */
 function placeLabel() { $('place').textContent = `${S.place.name.replace('Ciudad de ', '')}, ${fmt({day: 'numeric', month: 'short'}, 'UTC').format(Date.parse(S.night.day))}`; $('lat').value = S.place.lat; $('lon').value = S.place.lon; $('date').value = S.night.day; }
@@ -458,7 +459,7 @@ hot?.ready ? hot.ready(boot) : boot(hot?.data);
 { // pantalla completa; donde el navegador no la ofrece (iPhone), el botón no aparece
   const raiz = document.documentElement, pide = raiz.requestFullscreen || raiz.webkitRequestFullscreen, sale = document.exitFullscreen || document.webkitExitFullscreen, en = () => !!(document.fullscreenElement || document.webkitFullscreenElement), b = $('plena');
   b.hidden = !pide || !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-  const ver = () => { const n = en() ? 'Salir de pantalla completa' : 'Pantalla completa'; raiz.classList.toggle('plena', en()); b.setAttribute('aria-label', n); b.title = n; touch(); };
+  const ver = () => { const n = en() ? 'Minimizar: salir de pantalla completa' : 'Maximizar a pantalla completa'; raiz.classList.toggle('plena', en()); b.setAttribute('aria-label', n); b.title = n; touch(); };
   b.onclick = async () => { try { await (en() ? sale.call(document) : pide.call(raiz, {navigationUI: 'hide'})); } catch (e) { console.warn('Pantalla completa:', e); } };
   for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, ver);
 }
