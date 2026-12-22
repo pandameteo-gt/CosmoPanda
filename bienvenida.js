@@ -1,5 +1,6 @@
 // Bienvenida: carga el planetario en segundo plano, muestra el avance real y da paso al visor.
 {
+const V = new URL(document.currentScript.src).search; // la versión de index.html: evita mezclar archivos nuevos con otros guardados por el navegador
 const $ = id => document.getElementById(id), raiz = document.documentElement;
 const CLAVE = 'cosmopanda.dentro', calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const recordar = () => { try { sessionStorage.setItem(CLAVE, '1'); } catch {} };
@@ -35,7 +36,7 @@ async function bajarDatos(p) { // cuenta los bytes que van llegando
   datos[p.url] = JSON.parse(texto);
 }
 const bajarScript = p => new Promise((ok, mal) => {
-  const s = document.createElement('script'); s.src = p.falla ? `${p.url}?r=${Date.now()}` : p.url; s.async = false;
+  const s = document.createElement('script'); s.src = p.falla ? `${p.url}?r=${Date.now()}` : p.url + V; s.async = false;
   s.onload = ok; s.onerror = () => { s.remove(); mal(Error(p.url)); }; document.body.append(s);
 });
 async function traer(p) {
@@ -68,7 +69,7 @@ $('continuar').onclick = () => {
   b.classList.add('sale'); const fin = () => { if (b.classList.contains('sale')) b.hidden = true; }; b.addEventListener('transitionend', e => e.target === b && fin()); setTimeout(fin, 1200);
 };
 
-$('volverInicio').onclick = () => { // el visor queda como estaba, detrás de la bienvenida
+$('volverInicio').onclick = $('brand').onclick = () => { // el visor queda como estaba, detrás de la bienvenida
   try { sessionStorage.removeItem(CLAVE); } catch {}
   window.planetarium?.pausar?.(); ponerImagen(); raiz.classList.remove('dentro'); const b = $('bienvenida'); b.hidden = false; b.classList.remove('sale'); $('app').inert = true; $('continuar').focus({preventScroll: true});
 };

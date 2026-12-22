@@ -4,7 +4,7 @@
 <meta name="claude:search" content="CosmoPanda abre con una bienvenida ilustrada (un panda con telescopio en el lago de Atitlán) y luego es un planetario interactivo en español con el cielo real de cualquier lugar y fecha; abre en Ciudad de Guatemala. Incluye un recorrido guiado por lo que se ve esa noche. Se arrastra para mirar alrededor, se acerca hasta una vista de telescopio, se adelanta la noche y se buscan estrellas y constelaciones. También: mapa estelar, carta celeste, star map, como Stellarium.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="bienvenida.css">
+<link rel="stylesheet" href="bienvenida.css?v=20261222c">
 <script>try{if(sessionStorage.getItem("cosmopanda.dentro"))document.documentElement.classList.add("dentro")}catch{}</script>
 <style>
 :root{color-scheme:dark;--ground:#04161b;--raise:#0d2a31;--line:#24464e;--ink:#eaf4f3;--soft:#a3bfc1;--hot:#ff9580;--on:#2b0d07}
@@ -29,7 +29,7 @@ button:disabled{opacity:.4;cursor:default}
 #bar button{background:color-mix(in srgb,var(--ground) 78%,transparent)}
 #place{overflow:hidden;text-overflow:ellipsis;max-width:300px}
 #firma{position:absolute;left:max(3vw,16px);bottom:0;display:flex;align-items:center;gap:12px;pointer-events:none;background:var(--ground);border-radius:22px;box-shadow:0 0 0 6px var(--ground)}#brand{font-size:24px;font-weight:600;color:var(--hot)}
-#firma button{pointer-events:auto;padding:0 12px;font-size:15px;color:var(--soft);background:none}#firma button:hover{color:var(--ink)}#brand[hidden]{display:none}
+#firma button{pointer-events:auto;padding:0 12px;font-size:15px;color:var(--soft);background:none}#firma #volverInicio{display:inline-flex;align-items:center;gap:8px;color:var(--ink)}#volverInicio img{border-radius:50%}#brand{pointer-events:auto;cursor:pointer}#firma button:hover{color:var(--ink)}#brand[hidden]{display:none}
 #zoom{position:absolute;right:16px;bottom:14px;display:flex;flex-direction:column;gap:6px}
 #zoom button{width:44px;padding:0;font-size:22px;background:color-mix(in srgb,var(--ground) 78%,transparent)}
 .pop{position:absolute;top:66px;width:min(340px,calc(100% - 32px));max-height:calc(100% - 78px);overflow:auto;background:var(--ground);border:1px solid var(--line);border-radius:6px 22px 22px 22px;padding:16px;display:grid;gap:12px;z-index:2}
@@ -126,7 +126,7 @@ h1,h2{font-weight:500;font-size:clamp(28px,3.6vw,42px);line-height:1.05;margin:0
    <button id="credAjustes">Fuentes astronómicas y créditos</button>
    <p>La Luna se dibuja más grande de lo real hasta que te acercas.</p>
   </div>
-  <div id="firma"><div id="brand">CosmoPanda</div><button id="volverInicio" aria-label="Inicio: volver a la bienvenida de CosmoPanda">Inicio</button><button id="credVisor" aria-label="Fuentes astronómicas y créditos">Créditos</button></div>
+  <div id="firma"><div id="brand">CosmoPanda</div><button id="volverInicio" aria-label="Inicio: volver a la bienvenida de CosmoPanda" title="Volver a la bienvenida"><img src="img/panda.webp" width="32" height="32" alt="">Inicio</button><button id="credVisor" aria-label="Fuentes astronómicas y créditos">Créditos</button></div>
   <div id="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button></div>
  </main>
  <section id="desk" aria-label="Guía">
@@ -162,5 +162,5 @@ h1,h2{font-weight:500;font-size:clamp(28px,3.6vw,42px);line-height:1.05;margin:0
   <p>Tipografía <a href="https://fonts.google.com/specimen/Jost" target="_blank" rel="noopener">Jost</a>, de Owen Earl (indestructible type*), con licencia SIL Open Font, servida por Google Fonts.</p>
   <p>Los avisos de licencia completos están en <a href="LICENSES.txt" target="_blank" rel="noopener">LICENSES.txt</a>.</p></section>
 </dialog>
-<script src="bienvenida.js"></script>
+<script src="bienvenida.js?v=20261222c"></script>
 </body></html>
