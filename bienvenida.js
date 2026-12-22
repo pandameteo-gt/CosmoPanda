@@ -65,7 +65,12 @@ $('continuar').onclick = () => {
   if (!listo) return; recordar(); $('app').inert = false; const b = $('bienvenida');
   window.planetarium?.entrar?.(); $('over').focus({preventScroll: true});
   if (calma) { abrirVisor(); return; }
-  b.classList.add('sale'); const fin = () => { b.hidden = true; }; b.addEventListener('transitionend', e => e.target === b && fin()); setTimeout(fin, 1200);
+  b.classList.add('sale'); const fin = () => { if (b.classList.contains('sale')) b.hidden = true; }; b.addEventListener('transitionend', e => e.target === b && fin()); setTimeout(fin, 1200);
+};
+
+$('volverInicio').onclick = () => { // el visor queda como estaba, detrás de la bienvenida
+  try { sessionStorage.removeItem(CLAVE); } catch {}
+  window.planetarium?.pausar?.(); ponerImagen(); raiz.classList.remove('dentro'); const b = $('bienvenida'); b.hidden = false; b.classList.remove('sale'); $('app').inert = true; $('continuar').focus({preventScroll: true});
 };
 
 /* ilustración y estrellas que titilan (posición en % de la imagen, sobre estrellas ya dibujadas) */

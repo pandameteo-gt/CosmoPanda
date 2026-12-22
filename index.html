@@ -28,8 +28,8 @@ button:disabled{opacity:.4;cursor:default}
 #bar>div{display:flex;gap:8px}#bar button{pointer-events:auto}
 #bar button{background:color-mix(in srgb,var(--ground) 78%,transparent)}
 #place{overflow:hidden;text-overflow:ellipsis;max-width:300px}
-#firma{position:absolute;left:max(3vw,16px);bottom:0;display:flex;align-items:center;gap:12px;pointer-events:none}#brand{font-size:24px;font-weight:600;color:var(--hot)}
-#credVisor{pointer-events:auto;padding:0 12px;font-size:15px;color:var(--soft);background:color-mix(in srgb,var(--ground) 78%,transparent)}#credVisor:hover{color:var(--ink)}#brand[hidden]{display:none}
+#firma{position:absolute;left:max(3vw,16px);bottom:0;display:flex;align-items:center;gap:12px;pointer-events:none;background:var(--ground);border-radius:22px;box-shadow:0 0 0 6px var(--ground)}#brand{font-size:24px;font-weight:600;color:var(--hot)}
+#firma button{pointer-events:auto;padding:0 12px;font-size:15px;color:var(--soft);background:none}#firma button:hover{color:var(--ink)}#brand[hidden]{display:none}
 #zoom{position:absolute;right:16px;bottom:14px;display:flex;flex-direction:column;gap:6px}
 #zoom button{width:44px;padding:0;font-size:22px;background:color-mix(in srgb,var(--ground) 78%,transparent)}
 .pop{position:absolute;top:66px;width:min(340px,calc(100% - 32px));max-height:calc(100% - 78px);overflow:auto;background:var(--ground);border:1px solid var(--line);border-radius:6px 22px 22px 22px;padding:16px;display:grid;gap:12px;z-index:2}
@@ -73,7 +73,7 @@ h1,h2{font-weight:500;font-size:clamp(28px,3.6vw,42px);line-height:1.05;margin:0
  .acts{max-width:none;justify-content:flex-start;margin-top:8px}.acts button{padding:0 15px}
  #bar{inset:10px 10px auto;gap:6px}#bar>div{gap:5px}#bar button{padding:0 10px;font-size:15px}#place{max-width:150px}
  #zoom{right:10px;bottom:8px}#time{gap:8px}#clock{font-size:16px;min-width:78px}#now{padding:0 4px}
- #brand{font-size:19px}#firma{gap:4px}#credVisor{padding:0 8px;font-size:14px}
+ #brand{font-size:19px}#firma{gap:4px}#firma button{padding:0 8px;font-size:14px}
  #steps{order:-1;margin-top:0}
 }
 @media(max-height:620px) and (min-width:601px){#desk{min-height:240px}h1,h2{font-size:26px}#panel p{font-size:15px;line-height:1.35}}
@@ -126,7 +126,7 @@ h1,h2{font-weight:500;font-size:clamp(28px,3.6vw,42px);line-height:1.05;margin:0
    <button id="credAjustes">Fuentes astronómicas y créditos</button>
    <p>La Luna se dibuja más grande de lo real hasta que te acercas.</p>
   </div>
-  <div id="firma"><div id="brand">CosmoPanda</div><button id="credVisor" aria-label="Fuentes astronómicas y créditos">Créditos</button></div>
+  <div id="firma"><div id="brand">CosmoPanda</div><button id="volverInicio" aria-label="Inicio: volver a la bienvenida de CosmoPanda">Inicio</button><button id="credVisor" aria-label="Fuentes astronómicas y créditos">Créditos</button></div>
   <div id="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button></div>
  </main>
  <section id="desk" aria-label="Guía">

@@ -383,5 +383,6 @@ hot?.snapshot?.(() => ({place: S.place, day: isTonight() ? null : S.night.day, s
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 setTimeout(() => sky.scope.load('Moon'), 300);
 const entrar = () => { if (calm || S.mode !== 'home') return; const v = {...S.view}; S.view = {...v, alt: Math.min(80, v.alt + 22), fov: Math.min(120, v.fov * 1.3)}; fly(v, 2200); }; // el cielo baja hasta el horizonte
-window.planetarium = {S, entrar, bodyBy, sky, goStop, setPlace, select, catalog, CITIES};
+const pausar = () => { quiet(); setRun(false); }; // al volver a la bienvenida: calla la voz, el avance automático y el reloj rápido
+window.planetarium = {S, entrar, pausar, bodyBy, sky, goStop, setPlace, select, catalog, CITIES};
 })().catch(e => dispatchEvent(new CustomEvent('cosmopanda:error', {detail: e})));
