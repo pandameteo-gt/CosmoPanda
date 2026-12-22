@@ -81,9 +81,57 @@ document.fonts?.ready.then(touch);
 
 const targetV = o => o.kind === 'body' ? bodyV(o.id, S.t).v : o.v;
 let anim = null, last = performance.now(), liveTick = 0, clockText = '';
+/* ---------- brújula: el cielo sigue hacia donde apunta el teléfono ---------- */
+const brujula = (() => {
+  const RUMBOS = ['Norte', 'Noreste', 'Este', 'Sureste', 'Sur', 'Suroeste', 'Oeste', 'Noroeste'];
+  let activa = false, visto = false, ultimo = 0, ajuste = 0, plano = false, h = null, espera, borra, pedido = 0;
+  const decir = (texto, seg = 7) => { clearTimeout(borra); $('rumboMsg').textContent = texto; $('rumbo').hidden = !texto && !activa; if (texto && seg) borra = setTimeout(() => decir(''), seg * 1000); };
+  // Hacia dónde mira la parte de atrás del teléfono. Acostado, cuenta el borde de arriba de la pantalla, como en una brújula de mano.
+  const apunta = (alfa, beta, gama, giro) => {
+    const [a, b, g, q] = [alfa, beta, gama, giro].map(x => x * D2R), cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g), cQ = Math.cos(q), sQ = Math.sin(q);
+    const z = [cA * sG + sA * sB * cG, sA * sG - cA * sB * cG, cB * cG], x = [cA * cG - sA * sB * sG, sA * cG + cA * sB * sG], y = [-sA * cB, cA * cB];
+    const e = -z[0] + (x[0] * sQ + y[0] * cQ) * z[2], n = -z[1] + (x[1] * sQ + y[1] * cQ) * z[2];
+    return {az: (Math.atan2(e, n) / D2R + 360) % 360, alt: Math.asin(clamp(-z[2], -1, 1)) / D2R};
+  };
+  const lee = e => {
+    if (!activa || e.alpha === null || e.beta === null) return;
+    const ios = typeof e.webkitCompassHeading === 'number';
+    if (ios) { // en iPhone «alpha» empieza en cualquier lado: se corrige con el rumbo, que solo es fiable con el teléfono casi plano
+      if (e.webkitCompassAccuracy < 0) return;
+      const casiPlano = Math.abs(e.beta) < 50 && Math.abs(e.gamma) < 35;
+      if (casiPlano || !plano) ajuste = 360 - e.webkitCompassHeading - e.alpha;
+      if (casiPlano && !plano) { plano = true; if (visto) decir('Listo. Ahora apunta el teléfono al cielo.'); }
+    } else if (!e.absolute && e.type !== 'deviceorientationabsolute') return;
+    const p = apunta(e.alpha + ajuste, e.beta, e.gamma, screen.orientation?.angle ?? window.orientation ?? 0), k = h ? 1 - Math.exp(-clamp(e.timeStamp - ultimo, 0, 500) / 130) : 1; ultimo = e.timeStamp;
+    if (!h) h = p; else h = {az: (h.az + (((p.az - h.az + 540) % 360) - 180) * k + 360) % 360, alt: mix(h.alt, p.alt, k)};
+    if (!visto) { visto = true; clearTimeout(espera); decir(ios && !plano ? 'Pon el teléfono plano un momento para orientarlo.' : S.live ? 'Apunta el teléfono al cielo.' : `Apunta el teléfono al cielo. Ves el de ${aLas(S.t).replace(/^a /, '')}, no el de ahora.`, ios && !plano ? 0 : 9); }
+    S.view.az = h.az; S.view.alt = clamp(h.alt, -10, 90); touch();
+  };
+  const TIPOS = ['deviceorientationabsolute', 'deviceorientation'];
+  const apagar = (motivo = '') => { pedido++; if (!activa) return; activa = false; for (const t of TIPOS) removeEventListener(t, lee); clearTimeout(espera); $('brujula').setAttribute('aria-pressed', false); decir(motivo); touch(); };
+  const encender = async () => {
+    const yo = ++pedido;
+    try { // iPhone pide permiso, y solo lo acepta dentro del toque
+      if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') { decir('Sin permiso no puedo leer la brújula. Cierra la página, ábrela de nuevo y toca «Permitir».'); return; }
+    } catch { decir('El navegador no permitió leer la brújula.'); return; }
+    if (yo !== pedido) return;
+    if (S.mode !== 'tour' && altOf(bodyV('Sun', Date.now()).v, rotAt(Date.now())).alt < -6) $('now').click(); // de noche, el cielo real de este momento
+    anim = null; setRun(false); S.track = null; S.off = [0, 0]; S.view.fov = clamp(S.view.fov, 40, 90);
+    activa = true; visto = plano = false; ajuste = 0; h = null; $('brujula').setAttribute('aria-pressed', true); decir('Buscando la brújula del teléfono.', 0);
+    for (const t of TIPOS) addEventListener(t, lee);
+    espera = setTimeout(() => apagar('Este dispositivo o navegador no ofrece brújula. Arrastra el cielo con el dedo.'), 3000); touch();
+  };
+  $('brujula').onclick = () => activa ? apagar() : encender();
+  return {get activa() { return activa; }, apagar, pintar() {
+    document.documentElement.classList.toggle('apuntando', activa && visto && S.mode === 'home'); // más cielo mientras apuntas
+    $('rosa').setAttribute('transform', `rotate(${-S.view.az.toFixed(1)})`);
+    $('rumboTxt').textContent = activa && visto ? `${RUMBOS[Math.round(S.view.az / 45) % 8]}, ${Math.round(S.view.az) % 360}°` : '';
+  }};
+})();
 function fly(to, dur = 2600, tTo = S.t) { // to: {v or az/alt, fov}
   const rot = rotAt(tTo), goal = to.v ? altOf(typeof to.v === 'function' ? to.v(tTo) : to.v, rot) : {az: to.az, alt: to.alt};
   if (calm) dur = 0;
+  brujula.apagar(); // un viaje a un astro manda sobre la brújula
   let dAz = ((goal.az - S.view.az + 540) % 360) - 180;
   anim = {a: {...S.view}, b: {az: S.view.az + dAz, alt: clamp(goal.alt, -10, 90), fov: to.fov ?? S.view.fov}, t0: performance.now(), dur, tA: S.t, tB: tTo, track: to.track || null, off: to.off || [0, 0], bump: Math.min(1, Math.hypot(dAz, goal.alt - S.view.alt) / 90)};
   S.track = null; touch();
@@ -109,6 +157,7 @@ function render() {
   const c = clock(S.t); if (c !== clockText) { clockText = c; $('clock').textContent = c; $('t').setAttribute('aria-valuetext', c); if (S.mode === 'object' && !anim) whereLine(); }
   $('t').value = (S.t - S.night.start) / (S.night.end - S.night.start) * 1000;
   $('dome').setAttribute('aria-pressed', S.view.fov > 130);
+  brujula.pintar();
 }
 const meteor = now => ({t0: now + Math.random() * 7000, dur: 500 + Math.random() * 500, x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() * 2 - 1, start: 6 + Math.random() * 30, len: 8 + Math.random() * 14, w: 1.5 + Math.random() * 1.5});
 
@@ -354,9 +403,9 @@ $('dark').value = S.dark; $('dark').onchange = e => { S.dark = e.target.value; s
 const zoomBy = (k, x, y) => { // keep the point under the pointer still
   const near = x !== undefined && S.view.fov < 130 && !S.track, a = near && Sky.altaz(sky.unproject(x, y)); anim = null; S.view.fov = clamp(S.view.fov * k, .0005, 220);
   if (near) { sky.setView(S.view, sky.rot); const b = Sky.altaz(sky.unproject(x, y)); if (Math.max(Math.abs(a.alt), Math.abs(b.alt)) < 80) { S.view.az = (S.view.az + ((a.az - b.az + 540) % 360) - 180 + 360) % 360; S.view.alt = clamp(S.view.alt + a.alt - b.alt, -10, 90); } } touch(); };
-$('zin').onclick = () => fly({...S.view, fov: clamp(S.view.fov / 1.8, .0005, 220), track: S.track, off: S.off}, 350); $('zout').onclick = () => fly({...S.view, fov: clamp(S.view.fov * 1.8, .0005, 200), track: S.track, off: S.off}, 350);
+$('zin').onclick = () => brujula.activa ? zoomBy(1 / 1.8) : fly({...S.view, fov: clamp(S.view.fov / 1.8, .0005, 220), track: S.track, off: S.off}, 350); $('zout').onclick = () => brujula.activa ? zoomBy(1.8) : fly({...S.view, fov: clamp(S.view.fov * 1.8, .0005, 200), track: S.track, off: S.off}, 350);
 $('dome').onclick = () => S.view.fov > 130 ? fly({az: S.view.az, alt: 32, fov: 85}, 1800) : fly({az: S.place.lat < 0 ? 0 : 180, alt: 90, fov: 200}, 1800);
-const pan = (dx, dy) => { anim = null; const k = R2D / sky.scale; if (S.track && S.view.fov < 3) { S.off = [S.off[0] - dx * k / Math.max(.05, Math.cos(S.view.alt * D2R)), S.off[1] + dy * k]; touch(); return; } S.track = null; S.view.az = (S.view.az - dx * k / Math.max(.2, Math.cos(S.view.alt * D2R)) + 360) % 360; S.view.alt = clamp(S.view.alt + dy * k, -10, 90); touch(); };
+const pan = (dx, dy) => { anim = null; brujula.apagar(); const k = R2D / sky.scale; if (S.track && S.view.fov < 3) { S.off = [S.off[0] - dx * k / Math.max(.05, Math.cos(S.view.alt * D2R)), S.off[1] + dy * k]; touch(); return; } S.track = null; S.view.az = (S.view.az - dx * k / Math.max(.2, Math.cos(S.view.alt * D2R)) + 360) % 360; S.view.alt = clamp(S.view.alt + dy * k, -10, 90); touch(); };
 const over = $('over'), ptr = new Map(); let moved = 0, pinch = 0;
 over.onpointerdown = e => { closePops(); try { over.setPointerCapture(e.pointerId); } catch {} ptr.set(e.pointerId, [e.offsetX, e.offsetY]); if (ptr.size === 1) moved = 0; else { moved = 99; pinch = 0; } over.classList.add('drag'); };
 over.onpointermove = e => {
@@ -383,6 +432,6 @@ hot?.snapshot?.(() => ({place: S.place, day: isTonight() ? null : S.night.day, s
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 setTimeout(() => sky.scope.load('Moon'), 300);
 const entrar = () => { if (calm || S.mode !== 'home') return; const v = {...S.view}; S.view = {...v, alt: Math.min(80, v.alt + 22), fov: Math.min(120, v.fov * 1.3)}; fly(v, 2200); }; // el cielo baja hasta el horizonte
-const pausar = () => { quiet(); setRun(false); }; // al volver a la bienvenida: calla la voz, el avance automático y el reloj rápido
+const pausar = () => { brujula.apagar(); quiet(); setRun(false); }; // al volver a la bienvenida: calla la voz, el avance automático y el reloj rápido
 window.planetarium = {S, entrar, pausar, bodyBy, sky, goStop, setPlace, select, catalog, CITIES};
 })().catch(e => dispatchEvent(new CustomEvent('cosmopanda:error', {detail: e})));

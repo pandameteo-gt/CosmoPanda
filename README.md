@@ -20,6 +20,7 @@ Luego abre <http://localhost:8000>. También funciona en GitHub Pages u otro alo
 - `bienvenida.js`, `bienvenida.css`, `img/`: pantalla de bienvenida, carga y panel de créditos
 - `app.js`: reloj, cámara, planificador del recorrido y controles
 - `render.js`: dibujo del cielo (WebGL y canvas)
+- Brújula (en `app.js`): en teléfonos, el cielo sigue hacia donde apunta la cámara, con los sensores de orientación
 - `telescope.js`, `mapas/`: vista de telescopio de la Luna y los planetas
 - `content.js`: ciudades, objetos de cielo profundo, lluvias de meteoros y textos del recorrido
 - `stars.json`, `constellations.json`, `milkyway.js`: datos del cielo
