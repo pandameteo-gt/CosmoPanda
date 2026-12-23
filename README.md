@@ -34,3 +34,7 @@ Creado por Joel Ixcamparij · MeteoPanda · Guatemala, 2026.
 - Mapas de la Luna y los planetas: [Solar System Scope](https://play.solarsystemscope.com/textures/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modificados.
 
 La imagen de bienvenida es una ilustración artística, no un cielo calculado. El detalle de fuentes y cambios está en el panel «Fuentes astronómicas y créditos» de la página y en `LICENSES.txt`.
+
+## También de MeteoPanda
+
+[Cosmo Explorer](https://pandameteo-gt.github.io/PandaInterplanetario/): viaja con Pandita por el sistema solar en 3D.

@@ -32,6 +32,7 @@
 #pie p{margin:0}
 #pie button{min-height:44px;background:none;padding:0;color:var(--oro);text-decoration:underline;text-underline-offset:4px;font-size:15px;white-space:normal;text-align:left}
 #pie button:hover{color:var(--marfil)}
+#enlaces{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px}#enlaces a{line-height:44px;color:var(--oro);text-underline-offset:4px;font-size:15px}#enlaces a:hover{color:var(--marfil)}
 #bienvenida :focus-visible,#creditos :focus-visible{outline:2px solid var(--marfil);outline-offset:3px}
 
 /* Vertical: teléfonos y tabletas de pie. El texto va en el cielo y el panda abajo. */
@@ -42,7 +43,7 @@
  #bienvenida h1{font-size:clamp(46px,13.5vw,92px);margin:0 0 8px}
  #lema{font-size:clamp(18px,3.4vw,27px);margin-bottom:6px}#invita{font-size:clamp(15px,2.3vw,18px);line-height:1.4;margin-bottom:14px}
  #partes{font-size:14px;gap:0 14px;margin-top:8px}#estado{margin-top:4px;font-size:15px}#botones{margin-top:8px}
- #pie{padding:4px 24px 8px;justify-content:center;text-align:center}#pie p{text-wrap:balance}
+ #pie{padding:4px 24px 8px;justify-content:center;text-align:center}#pie p{text-wrap:balance}#enlaces{justify-content:center}#enlaces a{line-height:32px}#pie button{min-height:36px}
 }
 @media(max-aspect-ratio:11/10) and (max-height:700px){
  #escena{--alto:min(54vh,128vw)}#saludo{padding-top:14px}#presenta{font-size:14px}#bienvenida h1{font-size:42px;margin-bottom:4px}#lema{font-size:17px}#invita{font-size:14px;margin-bottom:10px}
@@ -52,8 +53,9 @@
  #saludo{padding:12px 12px 52px max(5vw,20px);width:min(560px,50vw)}
  #presenta{font-size:13px}#bienvenida h1{font-size:44px;margin:0 0 4px}#lema{font-size:17px;margin-bottom:4px}#invita{font-size:14px;line-height:1.35;margin-bottom:10px}
  #partes{font-size:13px;margin-top:6px;gap:0 14px}#estado{font-size:14px;margin-top:2px}#botones{margin-top:6px}#bienvenida #botones button{min-height:44px}
- #pie{padding-block:0 4px;font-size:13px}#pie button{font-size:14px}
+ #pie{padding-block:0 4px;font-size:13px}#pie button,#enlaces a{font-size:14px}#enlaces{gap:0 16px}#enlaces .largo{display:none}#enlaces .ini{display:inline-block;text-decoration:underline;text-underline-offset:4px}#enlaces .ini::first-letter{text-transform:uppercase}
 }
+@media(max-height:350px) and (min-aspect-ratio:11/10){#partes{display:none}#bienvenida h1{font-size:38px}#invita{margin-bottom:8px}}
 
 /* Créditos: el mismo panel se abre desde la bienvenida y desde el visor */
 #creditos{width:min(720px,calc(100vw - 32px));max-height:min(86vh,820px);padding:0;border:1px solid rgba(218,181,121,.5);border-radius:6px 24px 24px 24px;background:var(--noche);color:var(--marfil);overflow:auto}
